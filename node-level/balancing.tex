@@ -1,10 +1,12 @@
 \section{Balancing}
 \label{section:node-level:balancing}
 
-\begin{hypothesis}
- The code is split up into a sufficiently large chunk of concurrent sections, but these sections are of massively different size.
+\begin{hypothesis}{Bad load balancing}{ \nameref{section:node-level:coverage} }
+ The code is parallelised, but the work chunks are of massively different size.
  It is this imbalance that harms the performance.
 \end{hypothesis}
+
+
 
 
 If work is imbalanced, some cores will idle at one point.

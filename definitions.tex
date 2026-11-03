@@ -72,6 +72,9 @@
     \end{mdframed} 
   }
 
+%
+% Only used in the submissions checklist, i.e. might be obsolete now
+%
 \newenvironment{checklisttitled}[1]
   {\begin{mdframed}[backgroundcolor=gray!10] 
     \begin{mdframed}[backgroundcolor=green!20] 
@@ -87,6 +90,25 @@
   }
 
 
+%
+% Always needs two arguments: first is a name and the second one is the pre-checks
+%
+\newenvironment{hypothesis}[2]
+  {\begin{mdframed}[backgroundcolor=gray!10] 
+    \begin{mdframed}[backgroundcolor=green!20] 
+      \begin{flushright}
+        {\bf {Hypothesis: #1}}\\
+        {\em Pre-checks: #2}
+      \end{flushright}
+    \end{mdframed}
+  }
+  { 
+    \end{mdframed} 
+  }
+
+
+
+
 \newenvironment{wip}
   {
   \begin{mdframed}[backgroundcolor=red!20] 
@@ -98,7 +120,6 @@
 
 
 \newtheorem{doctrine}{Doctrine}
-\newtheorem{hypothesis}{Hypothesis}
 \newtheorem{flaw}{Flaw}
 \newtheorem{assessmentcrime}{Assessment crime}
 \newtheorem{performancemetric}{Performance metric (rule of thumb)}
