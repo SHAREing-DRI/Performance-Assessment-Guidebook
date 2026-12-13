@@ -1,29 +1,22 @@
 \section{Balancing}
 \label{section:node-level:balancing}
 
-\begin{hypothesis}
- The code is split up into a sufficiently large chunk of concurrent sections, but these sections are of massively different size.
+\begin{hypothesis}{Bad load balancing}{ \nameref{section:node-level:coverage} }
+ The code is parallelised, but the work chunks are of massively different size.
  It is this imbalance that harms the performance.
 \end{hypothesis}
 
 
+\noindent
 If work is imbalanced, some cores will idle at one point.
 If we do not exploit all cores all the time, we cannot expect to squeeze out all of the performance of the node.
-
-
-\subsection{Model}
-
-\begin{performancemetric}
-  In line with all other metrics, we consider a code phase or loop reasonably balanced, if it is able to exploit around 80\% of the available compute resources at any point in time.
-  If we underrun this threshold, the code is not super balanced.
-\end{performancemetric}
-
 
 
 \subsection{Data collection}
 
 Most profilers have quite an extensive support to identify ill-balancing.
 After all, this is the most obvious, ultimative, original sin of non-scaling.
+In practive, it is however seldom the only issue, i.e.~we have seen a lot of codes which are reasonably well-balanced and nevertheless struggle to perform.
 
 \begin{instructions}{\vtune}
  The hotspot and threading analysis of \vtune~both offer you a bottom-up view, where imbalances are clearly visible:
@@ -46,19 +39,39 @@ After all, this is the most obvious, ultimative, original sin of non-scaling.
 
 \subsection{Evaluation}
 
+A standard balancing metric is 
 
-\begin{enumerate}[noitemsep]
-  \item[$\boxtimes$] The work is perfectly balanced, but the performance remains poor.
-    \begin{itemize}[noitemsep]
-      \item[$\Rightarrow $] Study the average task size and investigate whether these tasks can be split up further (Section~\ref{xxxx}).
-    \end{itemize}
-  \item[$\boxtimes$] The work is not perfectly balanced.
-    \begin{itemize}[noitemsep]
-      \item[$\Rightarrow $] 
-Natural performance optimisations are switching to smaller grain sizes (iteration space chunks) or to enable dynamic scheduling if the individual chunks have largely varying runtimes.
-However, these are already code tweaks, i.e.~beyond the scope of this handbook.
-    \end{itemize}
+\[
+  B = \frac{ \frac{1}{p} \sum t_i  }{ \max _i t_i }
+\]
+
+\noindent
+where the $t_i$ are the times individual cores are busy.
+The nominator is the average busy time, and we normalise it by the maximum busy time.
+
+ 
+\begin{enumerate}
+  \item[$\boxtimes$] $B \geq 0.8$ suggests a reasonable balancing of the work.
+  \item[$\boxtimes$] For $0.6 \leq B < 0.8$, certain work items keep some cores significantly longer busy than others.
+  \item[$\boxtimes$] A value of $B < 0.6$ flags that the workload is strongly imbalanced.
 \end{enumerate}
+
+
+\subsection{Recommendations}
+
+If the work is well-balanced but the performance nevertheless poor, it is not the work distribution or concurrency (theoretical parallelisation) per se that harm the performance, 
+but it must be some overhead introduced by the parallelisation itself.
+
+
+If we face minor ill-balances, it might be worth studying if we can split up very large chunks into finer parallel segments, or if the assignemnt of work to cores is not optimal.
+In any case, we have to dive deeper into the behaviour of the dominating large chunks of work. 
+The smaller pieces are not that interesting.
+Natural performance optimisation techniques are switching to smaller grain sizes (iteration space chunks) or to enable dynamic scheduling if the individual chunks have largely varying runtimes.
+
+
+If the balancing is totally off, we have to identify the areas that induce this ill-balance and return it to the developer.
+Either there are better ways to split up work, or additional tuning is required for the large pieces of work.
+Additional tuning can come along as core-level optimisation, or maybe it can be delivered by identifying additional (hierarchical) parallelism within the large chunks of work.
 
 
 
@@ -76,4 +89,14 @@ However, these are already code tweaks, i.e.~beyond the scope of this handbook.
 \begin{itemize}[noitemsep]
   \item[$\boxminus$] Stop the analysis once the work is perfectly balanced. Performance might still suffer from overheads.
 \end{itemize}
+
+\paragraph*{Literature}
+
+
+\begin{itemize}[noitemsep]
+  \item M.~Garcia-Gasulla, F.~Banchelli, K.~Peiro, G.~Ramirez-Gargallo, G.~Houzeaux, I.~Ben Hassan Saidi, C.~Tenaud, I.~Spisso, and F.~Mantovani:
+  \emph{A Generic Performance Analysis Technique Applied to Different CFD Methods for HPC}, 
+  International Journal of Computational Fluid Dynamics, 34(7--8), pp.~508--528, 2020.
+\end{itemize}
+
 
