@@ -147,9 +147,23 @@ per node:
 - Open follow-ups:
 ```
 
+## Report every evaluation †
+
+**Always compile an HTML page after you have done an evaluation**, i.e. once a
+hypothesis has been tested, whatever the verdict.
+
+- Enrich it with plots, screenshots of outcomes, tables, ... wherever they make
+  the evidence easier to grasp.
+- Include the log entry: hypothesis, setup, result, verdict and follow-ups.
+- Show only real outcomes. If you cannot take a screenshot, use the tool's
+  output or a plot of the measured data, and never mock one up.
+- Keep the page and its files outside the source of the code under study.
+- Do not publish or share the page unless the user asks.
+
 ## Never
 
 - Alter the code under study.
+- Finish an evaluation without an HTML page.
 - Measure on a machine that someone else is using.
 - Start with a generic hotspot analysis.
 - Take traces or profiles without having decided which metrics and program parts
