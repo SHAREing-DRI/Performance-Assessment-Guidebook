@@ -2,8 +2,8 @@
 \label{section:node-level:redundant-admin}
 
 
-\begin{hypothesis}{Redundant adminstrative work}{ \nameref{section:node-level:balancing} }
- The (administrative) work on the node increases per thread, eating up all parallelisation gains: 
+\begin{hypothesis}{Redundant administrative work}{ \nameref{section:node-level:balancing} }
+ The (administrative) work on the node increases with the number of threads, eating up all parallelisation gains: 
  Each task or parallel region, respectively, introduces some overhead which is constant (or worse).
  As the number of tasks increases, this total overhead increases, too.
 \end{hypothesis}
@@ -12,9 +12,9 @@
 \noindent
 A simple performance model assumes that the runtime $t$ of a code depends on the workload $N$ and the number of threads $p$, 
 and roughly follows the trend $t(p) \propto N/p$.
-If there is a code part which does scale with $p$, this assumption breaks down.
+If there is a code part whose total effort grows with $p$, this assumption breaks down.
 For example, if every thread has to create some helper (admin) data structures, then globally this effort scales with $p$.
-The code might be well-balanced and even free of synchronisation, but if each thread computes something for a certain startup time $\hat t$, 
+The code might be well-balanced and even free of synchronisation, but if each thread computes something for a certain start-up time $\hat t$, 
 then the scaling will be naturally constrained even if these $\hat t$ phases are totally independent and running in parallel.
  
 
@@ -23,14 +23,14 @@ then the scaling will be naturally constrained even if these $\hat t$ phases are
 The data collection workflow for this metric is not complicated:
 First, we identify the most expensive routines on a serial run.
 Picking the top 10 is reasonable, or every routine that consumes more than 1\% of the runtime---whichever yields fewer routines.
-Second, we measure for those routines if their total runtime summarised over all cores remains roughly the same.
-Third, we pick out those whose total time scales with $p$ or even scales superlinearly.
+Second, we measure for those routines if their total runtime summed over all cores remains roughly the same.
+Third, we pick out those whose total time grows linearly or even superlinearly with $p$.
 
 
 \begin{instructions}{\vtune}
   Run at least two standard hotspot analyses for two different thread counts.
   More sample points help.
-  While you collect the data, group by functions:
+  While you collect the data, group by function:
   \begin{verbatim}
 	export OMP_PROC_BIND=close OMP_PLACES=cores
 	for p in 1 2 4 8 16 32; do
@@ -41,10 +41,10 @@ Third, we pick out those whose total time scales with $p$ or even scales superli
   
   \noindent
   In the GUI, filter into the phase of interest and study the Bottom-up profile where you switch the Effective Time column into percentage.
-  The relative contribution of the most expensive (scientific) routines will be the lower the higher the thread count.
+  The relative contribution of the most expensive (scientific) routines becomes lower the higher the thread count.
   The effect typically becomes more pronounced if you narrow the filter down to one thread.   
   
-  If a script is employed, it is just important to ensure that the effective time is used (not CPU time).
+  If you use a script, ensure that it reports the effective time (not the CPU time).
 \end{instructions}
 
 
@@ -52,31 +52,31 @@ Third, we pick out those whose total time scales with $p$ or even scales superli
 \subsection{Evaluation}
  
 If you observe that the runtime of one of the top ten routines does not reduce with the thread count $p$, we can consider our hypothesis to hold.
-We can apply our 80:20 rule:
-Such an arrangement would materialise in an quasi-sequential program fraction in Amdahl's law, even though the code is not serial but instead replicated.
+Such an arrangement would materialise in a quasi-sequential program fraction in Amdahl's law, even though the code is not serial but instead replicated.
 The code is parallelised, but its overhead scales with $p_{\text{threads}}$.
 
 
 Create at least two profiles with $p_{\text{threads}}$ and $2p_{\text{threads}}$.
-Compute Amdahl's law \emph{per function} $F_i$ and calibrate
+Fit Amdahl's law \emph{per function} $F_i$, i.e.~calibrate
 $f_{\text{serial}}^{F_i}$ against the measurements.
+We can then apply our 80:20 rule:
 
 
 \begin{enumerate}
-  \item[$\boxtimes$] $(1-f_{\text{serial}}^{F_i}) \geq 0.8$ suggests that the hypothesis had been wrong.
-  \item[$\boxtimes$] For $0.6 (1-f_{\text{serial}}^{F_i}) B < 0.8$, routine $F_i$ hosts too much redundant work.
-  \item[$\boxtimes$] A value of $B < (1-f_{\text{serial}}^{F_i})$ indicates that the overhead of $F_i$ explodes with more threads.
+  \item[$\boxtimes$] $(1-f_{\text{serial}}^{F_i}) \geq 0.8$ suggests that the hypothesis is wrong.
+  \item[$\boxtimes$] For $0.6 \leq (1-f_{\text{serial}}^{F_i}) < 0.8$, routine $F_i$ hosts too much redundant work.
+  \item[$\boxtimes$] A value of $(1-f_{\text{serial}}^{F_i}) < 0.6$ indicates that the overhead of $F_i$ explodes with more threads.
 \end{enumerate}
 
 
-\subsection{Recommendation}
+\subsection{Recommendations}
  
 If you suffer from the present flaw, 
  
 \begin{itemize}
    \item move some redundant work out of the parallel sections. While this might introduce a load balancing issue (Section~\ref{section:node-level:balancing}), it might free resources for other computations (if the node is oversubscribed, i.e.~hosts more tasks than it has threads) and hence reduce the time to solution;
    \item propose to introduce lookup tables to speed up the administrative work;
-   \item dive deeper into a single core analysis of the repetitive work.    
+   \item dive deeper into a single-core analysis of the repetitive work.    
  \end{itemize}
  
  
@@ -91,5 +91,5 @@ If you suffer from the present flaw,
  
 \begin{itemize}[noitemsep]
   \item[$\boxminus$] Use a node-level profiler such as gprof.
-  \item[$\boxminus$] Take a developer's word for granted that a code's complexity does not scale with $p$. That might hold for the algorithm but not for its implementation.
+  \item[$\boxminus$] Take a developer's word for it that a code's complexity does not scale with $p$. That might hold for the algorithm but not for its implementation.
 \end{itemize}
