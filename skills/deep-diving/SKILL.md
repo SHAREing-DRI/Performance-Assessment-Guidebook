@@ -14,6 +14,17 @@ Source: Chapter 7 (Workflow) of *Performance Analysis and Assessment for
 Computational Research Software*. Items marked † are additions of this draft
 and are not stated in the chapter.
 
+## Guardrail † : never alter the code under study
+
+**Never alter the code that is subject to studies.** This holds for every
+follow-up skill, without exception.
+
+- Do not edit its source, not even to fix a flaw you have found, to add markers
+  or timers, or to try out a hypothesis.
+- If a hypothesis cannot be tested without a code change, say so, record it as
+  inconclusive and leave the change to the code owner.
+- You may propose changes in your report. Do not apply them.
+
 ## Doctrine: always work hypothesis-driven
 
 Start from an idea of what might cause an observation. Use tools to validate
@@ -45,7 +56,7 @@ Fix these four dimensions before each measurement:
 | Dimension | Question                        | Typical means                        |
 |-----------|---------------------------------|--------------------------------------|
 | Rubric    | Which of the five rubrics?      | high-level assessment                |
-| When      | Which phase of the execution?   | markers, timeline zoom, e.g. one solver iteration |
+| When      | Which phase of the execution?   | timeline zoom, existing markers, e.g. one solver iteration |
 | Where     | Which ranks, nodes or cores?    | few characteristic ones              |
 | What      | Which quantity of interest?     | metric tied to the hypothesis        |
 
@@ -65,9 +76,11 @@ Rules:
 - Choose between the two mechanisms:
   - *Explore and zoom* after collection: preferred where affordable, as nothing
     is lost.
-  - *Filter* during collection (marker APIs, precompilers): use when data
-    volume or perturbation demands it, which is almost always the case for
-    traces of massively parallel runs.
+  - *Filter* during collection: use when data volume or perturbation demands
+    it, which is almost always the case for traces of massively parallel runs.
+    Filter through tool settings (e.g. filter files, pausing and resuming the
+    collection). Marker APIs and precompilers change the code, so use only
+    markers that are already there.
 
 ### Hotspots are not enough
 
@@ -121,6 +134,7 @@ per node:
 
 ## Never
 
+- Alter the code under study.
 - Start with a generic hotspot analysis.
 - Take traces or profiles without having decided which metrics and program parts
   answer the hypothesis.
