@@ -52,6 +52,16 @@ Third, we pick out those whose total time grows linearly or even superlinearly w
 \end{instructions}
 
 
+\noindent
+Once you have the data and you know which functions cause issues (see discussion below, i.e.~you have to jump forth and back),
+it makes sense to rerun the analysis for these functions.
+This time, count the number of invocations.
+Counting can be done via \texttt{gdb}.
+Most profilers do not track the exact invocation count.
+
+It makes sense to really run the analysis as a two-step workflow, as the counting is time-consuming.
+
+
 
 \subsection{Evaluation}
  
@@ -78,11 +88,14 @@ We can then apply our 80:20 rule:
 If you suffer from the present flaw, 
  
 \begin{itemize}
-   \item move some redundant work out of the parallel sections. While this might introduce a load balancing issue (Section~\ref{section:node-level:balancing}), it might free resources for other computations (if the node is oversubscribed, i.e.~hosts more tasks than it has threads) and hence reduce the time to solution;
+   \item remove redundant work. This notably holds if the invocation count increases.
+   \item move some redundant work out of the parallel sections into a separate serial pre-processing step. 
+     While this might introduce a load balancing issue (Section~\ref{section:node-level:balancing}), it might free resources for other computations (if the node is oversubscribed, i.e.~hosts more tasks than it has threads) and hence reduce the time to solution;
    \item propose to introduce lookup tables to speed up the administrative work;
-   \item dive deeper into a single-core analysis of the repetitive work.    
- \end{itemize}
- 
+   \item dive deeper into a single-core analysis of the repetitive work. This is particular relevant if the invocation count is independent of the thread count and/or the time per invocation increases as the thread count increases..
+   \item study memory access effects. This is particular relevant if the invocation count is independent of the thread count and the time per invocation increases as the thread count increases.
+\end{itemize}
+
  
 \paragraph*{How it works}
  
