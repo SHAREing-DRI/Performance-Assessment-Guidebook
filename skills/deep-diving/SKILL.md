@@ -21,9 +21,15 @@ Rationale: guidebook PDF (`../../main.pdf`), Chapter 7 "Workflow".
 
 ## Workflow
 
-1. **Prerequisites:** a high-level assessment, one chosen rubric (core, GPU,
-   I/O, intra-node, inter-node) and labelled science code. Ask for what is
-   missing.
+1. **Before measuring,** check that there is a high-level assessment and one
+   chosen rubric (core, GPU, I/O, intra-node, inter-node). Then ask, without
+   justifying the questions:
+   - for the assessment result, e.g. for strong scaling: which code, which
+     problem size and the core count where efficiency drops. Add: "Please add
+     the exact build and run command of a typical setup."
+   - "Is there a particular subphase of the execution that I should focus on?
+     If there is, for example, an extensive I/O phase at start-up, you might
+     tell me to ignore that one."
 2. **Hypothesis first:** write down effect, suspected cause, and which result
    would support or refute it. Then measure.
 3. **Narrow the search space** (Section 7.1):
@@ -43,8 +49,8 @@ Rationale: guidebook PDF (`../../main.pdf`), Chapter 7 "Workflow".
 
 ## Science code
 
-After the first profile, ask a domain expert to label the routines that do the
-actual calculations. Do not guess.
+Do not ask for labels up front. Only if an evaluation needs to know which
+routines do the actual calculations, ask a domain expert. Do not guess.
 
 ## Navigation (Section 7.2)
 
