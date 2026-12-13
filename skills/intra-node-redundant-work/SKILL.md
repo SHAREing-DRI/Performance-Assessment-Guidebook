@@ -35,6 +35,9 @@ for p in 1 2 4 8; do   # adapt to the machine
 done
 ```
 
+If hardware sampling is not available (drivers, permissions, virtual machine),
+use `-knob sampling-mode=sw`. Use the same mode for all thread counts.
+
 - † Fit Amdahl's law per routine: with `r = S(2p) / (2 S(p))`, the serial
   fraction is `f = (2r - 1) / (2p - 1 - 2r(p - 1))`. `r = 0.5` gives `f = 0`
   (scales), `r >= 1` means `f = 1` or worse.
@@ -49,7 +52,10 @@ Judge each routine by `1 - f`; the worst one decides.
 | `0.6 <= 1 - f < 0.8`  | supported          | `shareing:core` for the affected routines |
 | `1 - f < 0.6`         | strongly supported | `shareing:core` for the affected routines |
 
-Report `S(p)`, `S(2p)` and `1 - f` for the routines, then the conclusion. If
+**Always list the routines explicitly:** either the top 10 most expensive
+functions or all functions consuming more than 1% of the runtime, whichever is
+the smaller number. Give `S(p)`, `S(2p)` and `1 - f` for each of them, also if
+the hypothesis is refuted. Then state the conclusion. If
 refuted: "As the time spent in the expensive routines does not grow with the
 thread count, the hypothesis that redundant work explains poor scaling does not
 hold. The reason for poor scaling has to be something else." If supported, name

@@ -40,6 +40,10 @@ Third, we pick out those whose total time grows linearly or even superlinearly w
   \end{verbatim}
   
   \noindent
+  Hardware event-based sampling (\texttt{sampling-mode=hw}) needs the corresponding drivers or permissions, which are often not available on shared systems or virtual machines.
+  In this case, you might have to use \texttt{-knob sampling-mode=sw}, which has a higher overhead and samples more coarsely.
+  
+  \noindent
   In the GUI, filter into the phase of interest and study the Bottom-up profile where you switch the Effective Time column into percentage.
   The relative contribution of the most expensive (scientific) routines becomes lower the higher the thread count.
   The effect typically becomes more pronounced if you narrow the filter down to one thread.   
