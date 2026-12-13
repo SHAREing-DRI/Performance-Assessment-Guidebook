@@ -118,14 +118,20 @@ may be necessary, but it delivers no science flops.
 
 ## Navigate the hypothesis graph
 
-Hypotheses form a directed graph, not a fixed decision tree. Each follow-up
-skill contributes nodes and edges.
+Hypotheses form a directed graph, not a fixed decision tree. Each skill is one
+node of this graph.
 
-- Start at an entry node. Do not jump to an arbitrary node in the middle.
-- Follow edges one by one. Where several are open, pick one, note the others and
-  return to them if the chosen one is a dead end.
+- The top-level (entry-point) skill of a rubric guides the analyst through its
+  graph: `shareing:core`, `shareing:gpu`, `shareing:io`, `shareing:intra-node`
+  and `shareing:inter-node`.
+- Start at the top-level skill. Do not jump to an arbitrary node in the middle.
+- Follow edges one by one. Where several are open, the analyst often decides
+  which to examine next: present the options and ask. Note the others and return
+  to them if the chosen one is a dead end.
 - The order of traversal is free as long as it follows the dependencies in the
   graph.
+- If the skill for a node does not exist yet, say so. Examine the node under
+  these rules alone only if the analyst agrees.
 - Do not aim for a universal, mechanical tree that fits every benchmark. The
   tree is specific to this analysis.
 
@@ -172,14 +178,18 @@ hypothesis has been tested, whatever the verdict.
 - Assume that all routines deliver science.
 - Pick phenomena at random.
 
-## Contract for follow-up skills †
+## Pattern for every skill
 
-A follow-up skill starts with "Read `../deep-diving/SKILL.md` and apply it", does
-not repeat these rules, and defines for each of its hypothesis nodes:
+Every skill of the graph follows this pattern. This meta skill is not a node of
+the graph.
 
-1. Rubric (one of the five) and hypothesis (effect plus suspected cause).
-2. Preconditions: which earlier nodes or observations lead here.
-3. Which of the four dimensions matter, and how to restrict them.
-4. Measurement: tool, metric, filtering.
-5. Criteria that support or refute the hypothesis.
-6. Outgoing edges: which hypotheses to consider next, and on which outcome.
+- It starts with "Read `../deep-diving/SKILL.md` and apply it" and does not
+  repeat these rules.
+- It starts with a clear description of its hypothesis (effect plus suspected
+  cause).
+- It names its predecessors. Only a top-level skill has none.
+- It names its follow-up hypotheses (skills) and the outcome that leads to each.
+- A top-level skill holds only its hypothesis and the flow chart of its graph.
+- † Every other skill also defines which of the four dimensions matter and how
+  to restrict them, the measurement (tool, metric, filtering) and the criteria
+  that support or refute its hypothesis.
