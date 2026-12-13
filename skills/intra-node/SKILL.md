@@ -14,6 +14,13 @@ efficiency deteriorates as the core count increases.
 
 **Predecessors:** none (entry point).
 
+## First step
+
+Ask the analyst to run `shareing:intra-node:code-coverage` first
+(`${CLAUDE_PLUGIN_ROOT}/commands/intra-node/code-coverage.md`). They may pick
+another node instead: then say which predecessors remain unexamined, and go
+with their choice.
+
 ## Flow chart
 
 Solid edges follow Chapter 9 of the workbook. Dashed edges are proposals.
@@ -21,24 +28,24 @@ Solid edges follow Chapter 9 of the workbook. Dashed edges are proposals.
 ```mermaid
 flowchart TD
   S["Strong scaling test: find the critical core count"]
-  COV["intra-node-code-coverage<br/>Too little of the code is parallelised"]
-  CON["intra-node-concurrency<br/>Not enough concurrent work"]
-  BAL["intra-node-balancing<br/>Work chunks differ massively in size"]
-  BIG["intra-node-tasks-too-big<br/>Tasks or chunks are too big"]
-  HIE["intra-node-hierarchical-decomposition<br/>Nested parallelism does not unfold"]
-  DEP["intra-node-data-dependencies<br/>Dependencies leave too few ready tasks"]
-  SMT["intra-node-tasks-too-small<br/>Tasking overhead dominates"]
-  SML["intra-node-loops-too-small<br/>Loop segments are too small"]
-  SER["intra-node-task-serialisation<br/>Tasks lock each other out"]
-  SYN["intra-node-synchronisation<br/>Too much synchronisation"]
-  NUM["intra-node-numa<br/>Memory accesses cross NUMA domains"]
-  RED["intra-node-redundant-work<br/>Administrative work grows with core count"]
+  COV["intra-node:code-coverage<br/>Too little of the code is parallelised"]
+  CON["intra-node:concurrency<br/>Not enough concurrent work"]
+  BAL["intra-node:balancing<br/>Work chunks differ massively in size"]
+  BIG["intra-node:tasks-too-big<br/>Tasks or chunks are too big"]
+  HIE["intra-node:hierarchical-decomposition<br/>Nested parallelism does not unfold"]
+  DEP["intra-node:data-dependencies<br/>Dependencies leave too few ready tasks"]
+  SMT["intra-node:tasks-too-small<br/>Tasking overhead dominates"]
+  SML["intra-node:loops-too-small<br/>Loop segments are too small"]
+  SER["intra-node:task-serialisation<br/>Tasks lock each other out"]
+  SYN["intra-node:synchronisation<br/>Too much synchronisation"]
+  NUM["intra-node:numa<br/>Memory accesses cross NUMA domains"]
+  RED["intra-node:redundant-work<br/>Administrative work grows with core count"]
   STOP["Report to the developers: parallelise more first"]
 
   S --> COV
   COV -- coverage below 0.6 --> STOP
-  COV -- coverage sufficient --> BAL
-  COV -- coverage sufficient --> CON
+  COV -- coverage at least 0.6 --> BAL
+  COV -- coverage at least 0.6 --> CON
   CON -- idle cores, parallel loops --> BAL
   CON -- idle cores, tasks --> BIG
   CON -- nested, parallelism does not increase --> HIE

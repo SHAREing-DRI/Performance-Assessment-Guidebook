@@ -183,6 +183,10 @@ hypothesis has been tested, whatever the verdict.
 Every skill of the graph follows this pattern. This meta skill is not a node of
 the graph.
 
+- **It is as brief as possible.** A skill covers the technical side: what to do,
+  run and check. Rationale and explanations are in the guidebook's PDF
+  (`main.pdf`): refer to the section by number and title instead of repeating
+  them.
 - It starts with "Read `../deep-diving/SKILL.md` and apply it" and does not
   repeat these rules.
 - It starts with a clear description of its hypothesis (effect plus suspected
