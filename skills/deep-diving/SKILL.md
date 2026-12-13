@@ -14,16 +14,32 @@ Source: Chapter 7 (Workflow) of *Performance Analysis and Assessment for
 Computational Research Software*. Items marked † are additions of this draft
 and are not stated in the chapter.
 
-## Guardrail † : never alter the code under study
+## Guardrails †
 
-**Never alter the code that is subject to studies.** This holds for every
-follow-up skill, without exception.
+These hold for every follow-up skill, without exception.
 
-- Do not edit its source, not even to fix a flaw you have found, to add markers
-  or timers, or to try out a hypothesis.
-- If a hypothesis cannot be tested without a code change, say so, record it as
-  inconclusive and leave the change to the code owner.
+### Never alter the code under study
+
+**Never alter the code that is subject to studies.**
+
+- Do not edit its source, not even to fix a flaw you have found, to add your own
+  timers or to try out a hypothesis.
+- *Remark:* adding marker APIs (also via precompilers) or switching compiler
+  flags does not count as altering the code. Record both in the log.
+- If a hypothesis cannot be tested without altering the code, say so, record it
+  as inconclusive and leave the change to the code owner.
 - You may propose changes in your report. Do not apply them.
+
+### Measure only on a machine nobody else is using
+
+**Always ensure that the machine on which you measure is not used by someone
+else.**
+
+- Check before every measurement, not only once. On a cluster, request the nodes
+  exclusively (e.g. `sbatch --exclusive` with Slurm) and do not measure on login
+  nodes. Elsewhere, look for other users and busy processes.
+- If you cannot ensure it, do not measure. Tell the user.
+- Never stop other people's jobs or processes to free the machine.
 
 ## Doctrine: always work hypothesis-driven
 
@@ -56,7 +72,7 @@ Fix these four dimensions before each measurement:
 | Dimension | Question                        | Typical means                        |
 |-----------|---------------------------------|--------------------------------------|
 | Rubric    | Which of the five rubrics?      | high-level assessment                |
-| When      | Which phase of the execution?   | timeline zoom, existing markers, e.g. one solver iteration |
+| When      | Which phase of the execution?   | markers, timeline zoom, e.g. one solver iteration |
 | Where     | Which ranks, nodes or cores?    | few characteristic ones              |
 | What      | Which quantity of interest?     | metric tied to the hypothesis        |
 
@@ -78,9 +94,7 @@ Rules:
     is lost.
   - *Filter* during collection: use when data volume or perturbation demands
     it, which is almost always the case for traces of massively parallel runs.
-    Filter through tool settings (e.g. filter files, pausing and resuming the
-    collection). Marker APIs and precompilers change the code, so use only
-    markers that are already there.
+    Use marker APIs, precompilers or tool settings such as filter files.
 
 ### Hotspots are not enough
 
@@ -126,7 +140,8 @@ per node:
 - Rubric:
 - Search space: when / where / what, and code parts considered
 - Expected if true: ... Expected if false: ...
-- Measurement: tool, settings, filters, run configuration
+- Measurement: tool, settings, compiler flags, markers, filters, run configuration,
+  exclusive use of the machine confirmed
 - Result:
 - Verdict: supported | refuted | inconclusive
 - Open follow-ups:
@@ -135,6 +150,7 @@ per node:
 ## Never
 
 - Alter the code under study.
+- Measure on a machine that someone else is using.
 - Start with a generic hotspot analysis.
 - Take traces or profiles without having decided which metrics and program parts
   answer the hypothesis.
