@@ -1,10 +1,10 @@
-\section{Localisation}
+\section{Localisation and narrowing search space down}
 \label{section:workflow:localisation}
 
 So far, we have assessed our code as more or less one big black box.
 
 \begin{itemize}
-  \item We did not ask \emph{which part of the code} causes a problem. 
+  \item We did not ask \emph{which characteristic} we want to zoom in. 
   \item We did not ask \emph{when} it arises throughout the execution.
   \item We did not ask \emph{where}, i.e.~on which rank (if we run over multiple
   nodes) a problem arises.
@@ -14,10 +14,16 @@ So far, we have assessed our code as more or less one big black box.
 
 
 \noindent
-The importance of the four dimensions strongly depends on what we are interested in and what we are investigating:
+Narrowing down the search space is key to success:
+Performance analysis is complex, the generated data massive, and often the measurement itself affects the performance, 
+i.e.~naive data collection leads to data whihc is only of limited use.
+
+The characteristics identification is subject of discussion in Chapter~\ref{chapter:high-level}. 
+In the present deep dive, we typically have committed to one of the rubrics in there.
+The importance of the remaining three dimensions strongly depends on what we are interested in and what we are investigating:
 Single-core flaws imply that the ``where'' question does not play a significant role.
 Inter-node flaws might suggest that the ``where'' question is the primary concern to address.
-Not all four dimensions are always equally important.
+Not all dimensions are always equally important.
 
 
 \subsection{Tool support}
