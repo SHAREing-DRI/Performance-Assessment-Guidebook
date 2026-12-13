@@ -4,7 +4,7 @@
 So far, we have assessed our code as more or less one big black box:
 
 \begin{itemize}
-  \item We did not ask \emph{which characteristic} we want to zoom in on. 
+  \item We did not ask \emph{which rubric} we want to zoom in on. 
   \item We did not ask \emph{when} it arises throughout the execution.
   \item We did not ask \emph{where}, i.e.~on which rank (if we run on multiple
   nodes), a problem arises.
@@ -18,7 +18,7 @@ Narrowing down the search space is key to success:
 Performance analysis is complex, the generated data is massive, and often the measurement itself affects the performance, 
 i.e.~naive data collection leads to data which is only of limited use.
 
-The identification of characteristics is discussed in Chapter~\ref{chapter:high-level}. 
+The identification of rubrics is discussed in Chapter~\ref{chapter:high-level}. 
 In the present deep dive, we have typically already committed to one of the rubrics introduced there.
 The importance of the remaining three dimensions strongly depends on what we are interested in and what we are investigating:
 Single-core flaws imply that the ``where'' question does not play a significant role.
@@ -138,7 +138,7 @@ If they did not show up for a small-scale, few-core run, then they likely do not
  }
 \end{figure}
 
-Our four rubrics are strongly inspired by the CubeGUI work\footnote{\url{https://helmholtz.software/software/cubegui}}:
+Our four dimensions are strongly inspired by the CubeGUI work\footnote{\url{https://helmholtz.software/software/cubegui}}:
 In this graphical front-end, which is used, among others, by the Scalasca tool, users can study effects along the dimensions
 metric, call tree/graph, and system (Figure~\ref{figure:workflow:localisation:cube-gui}).
 

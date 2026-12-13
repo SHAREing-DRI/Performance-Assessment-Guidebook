@@ -40,14 +40,17 @@ that idea. **Measure only after the assumption has been written down.**
 Performance data is massive, and measuring often perturbs what you measure.
 Never collect everything and look later.
 
-Fix these dimensions before each measurement:
+Fix these four dimensions before each measurement:
 
-| Dimension | Question                      | Typical means                          |
-|-----------|-------------------------------|----------------------------------------|
-| What      | Which effect and metric?      | the hypothesis                         |
-| Which code| Which routines or call paths? | call tree/graph, filters               |
-| Where     | Which ranks, nodes or cores?  | few characteristic ones                |
-| When      | Which phase of the execution? | markers, timeline zoom, e.g. one solver iteration |
+| Dimension | Question                        | Typical means                        |
+|-----------|---------------------------------|--------------------------------------|
+| Rubric    | Which of the five rubrics?      | high-level assessment                |
+| When      | Which phase of the execution?   | markers, timeline zoom, e.g. one solver iteration |
+| Where     | Which ranks, nodes or cores?    | few characteristic ones              |
+| What      | Which quantity of interest?     | metric tied to the hypothesis        |
+
+The five rubrics are core, GPU, I/O, intra-node and inter-node. You have
+usually committed to one before the deep dive starts.
 
 The dimensions do not all matter equally. For single-core flaws, "where" hardly
 matters; for inter-node flaws, it may be the primary question.
@@ -108,7 +111,7 @@ per node:
 ### H<n>: <effect> because <suspected cause>
 - Parent: H<m> or entry
 - Rubric:
-- Search space: what / which code / where / when
+- Search space: when / where / what, and code parts considered
 - Expected if true: ... Expected if false: ...
 - Measurement: tool, settings, filters, run configuration
 - Result:
@@ -130,7 +133,7 @@ per node:
 A follow-up skill starts with "Read `../deep-diving/SKILL.md` and apply it", does
 not repeat these rules, and defines for each of its hypothesis nodes:
 
-1. Rubric and hypothesis (effect plus suspected cause).
+1. Rubric (one of the five) and hypothesis (effect plus suspected cause).
 2. Preconditions: which earlier nodes or observations lead here.
 3. Which of the four dimensions matter, and how to restrict them.
 4. Measurement: tool, metric, filtering.
