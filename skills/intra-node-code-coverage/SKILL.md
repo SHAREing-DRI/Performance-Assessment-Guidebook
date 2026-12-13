@@ -32,7 +32,11 @@ Too little of the code is parallelised, so Amdahl's law limits strong scaling.
 | Result            | Hypothesis          | Next |
 |-------------------|---------------------|------|
 | `C >= 0.8`        | refuted (the threshold may be too generous for HPC codes) | `shareing:intra-node-balancing` or `shareing:intra-node-concurrency` |
-| `0.6 <= C < 0.8`  | supported           | † report, then ask whether to continue with the two skills above |
-| `C < 0.6`         | strongly supported  | stop: recommend parallelising more of the code |
+| `0.6 <= C < 0.8`  | supported           | † ask whether to continue with the two skills above |
+| `C < 0.6`         | strongly supported  | stop: poor coverage explains the poor scaling |
 
+Report `C` with the times it is computed from, then the conclusion. For
+`C >= 0.8`: "As the coverage is above 80%, the hypothesis that insufficient
+coverage explains poor scaling does not hold. The reason for poor scaling has to
+be something else." Do not report load imbalance, spin, overhead or locks.
 If coverage is low, name the expensive code parts outside parallel constructs.

@@ -39,7 +39,7 @@ flowchart TD
   SYN["intra-node-synchronisation<br/>Too much synchronisation"]
   NUM["intra-node-numa<br/>Memory accesses cross NUMA domains"]
   RED["intra-node-redundant-work<br/>Administrative work grows with core count"]
-  STOP["Report to the developers: parallelise more first"]
+  STOP["Stop: poor coverage explains the poor scaling"]
 
   S --> COV
   COV -- coverage below 0.6 --> STOP

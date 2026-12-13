@@ -12,7 +12,7 @@ Rationale: guidebook PDF (`../../main.pdf`), Chapter 7 "Workflow".
 ## Guardrails
 
 - **Never alter the code under study**, not even to fix a flaw, add timers or
-  try out a hypothesis. Only propose changes. Adding marker APIs (also via
+  try out a hypothesis. Adding marker APIs (also via
   precompilers) or switching compiler flags does not count as altering it.
 - **Always ensure that the machine on which you measure is not used by someone
   else.** Check before every measurement; on clusters, use exclusive nodes, not
@@ -46,6 +46,18 @@ Rationale: guidebook PDF (`../../main.pdf`), Chapter 7 "Workflow".
 7. **Always compile an HTML page after an evaluation**, enriched with plots,
    screenshots of outcomes, tables, ... Show real results only. Keep it outside
    the source tree and do not publish it unasked.
+
+## Reporting results
+
+These apply to the chat answer and to the HTML page.
+
+- Report only what tests the current hypothesis. Leave out observations that
+  belong to other hypotheses, even if the tool shows them.
+- Summarise what the numbers mean: does the hypothesis hold? If not, the cause
+  has to be something else.
+- **Never make direct suggestions** (what to change, fix or optimise) unless the
+  user explicitly asks. Listing the follow-up hypotheses of the graph, to choose
+  from, is not a suggestion.
 
 ## Science code
 
