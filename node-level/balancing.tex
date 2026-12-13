@@ -8,15 +8,19 @@
 
 
 \noindent
-If work is imbalanced, some cores will idle at one point.
-If we do not exploit all cores all the time, we cannot expect to squeeze out all of the performance of the node.
+If work is imbalanced, some cores will idle at one point, and if we do not exploit all cores all the time, we cannot expect to squeeze out all of the performance of the node.
+
 
 
 \subsection{Data collection}
 
 Most profilers have quite an extensive support to identify ill-balancing.
 After all, this is the most obvious, ultimative, original sin of non-scaling.
-In practive, it is however seldom the only issue, i.e.~we have seen a lot of codes which are reasonably well-balanced and nevertheless struggle to perform.
+Our goal here is to measure the busy time on all threads and compare them to each other.
+Busy explicitly excludes spin and overhead time, which results, for example, from thread start-ups or if a thread has nothing to do and waits in a barrier or for a new task.
+Some tools call this ``effective time''.
+
+
 
 \begin{instructions}{\vtune}
  The hotspot and threading analysis of \vtune~both offer you a bottom-up view, where imbalances are clearly visible:
@@ -57,10 +61,12 @@ The nominator is the average busy time, and we normalise it by the maximum busy 
 \end{enumerate}
 
 
+
 \subsection{Recommendations}
 
-If the work is well-balanced but the performance nevertheless poor, it is not the work distribution or concurrency (theoretical parallelisation) per se that harm the performance, 
-but it must be some overhead introduced by the parallelisation itself.
+
+If the work is well-balanced but the performance nevertheless poor, it is not the work distribution or concurrency (theoretical parallelisation) per se that harm the performance.
+It must be some overhead introduced within the parallelisation itself.
 
 
 If we face minor ill-balances, it might be worth studying if we can split up very large chunks into finer parallel segments, or if the assignemnt of work to cores is not optimal.
@@ -69,6 +75,8 @@ The smaller pieces are not that interesting.
 Natural performance optimisation techniques are switching to smaller grain sizes (iteration space chunks) or to enable dynamic scheduling if the individual chunks have largely varying runtimes.
 
 
+If we have a strongly ill-balanced load, one thread would wait for the others a lot. 
+It would likely have a high spin time, and its local busy time would be significantly smaller than those of at least one other thread.
 If the balancing is totally off, we have to identify the areas that induce this ill-balance and return it to the developer.
 Either there are better ways to split up work, or additional tuning is required for the large pieces of work.
 Additional tuning can come along as core-level optimisation, or maybe it can be delivered by identifying additional (hierarchical) parallelism within the large chunks of work.
