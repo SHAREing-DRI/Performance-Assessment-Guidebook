@@ -56,5 +56,5 @@ flowchart TD
   SER -.-> SYN
   BAL -. balanced but still slow .-> NUM
   BAL -- balanced but still slow --> RED
-  RED -- redundant work found --> COR["core<br/>Core deep dive on the affected routines"]
+  RED -- invocations independent of thread count --> COR["core<br/>Core and memory access deep dive on the affected routines"]
 ```

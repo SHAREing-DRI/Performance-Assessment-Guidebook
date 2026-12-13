@@ -20,6 +20,11 @@ parallelisation gains.
 
 ## Measure
 
+Two steps: time first; count invocations only for the routines that cause issues,
+as counting is time-consuming.
+
+### 1. Time
+
 - Pick the top routines of a serial run: the top 10 or all above 1% of the
   runtime, whichever is fewer.
 - Profile with `p` and `2p` threads, better more counts, with pinned threads.
@@ -42,6 +47,17 @@ use `-knob sampling-mode=sw`. Use the same mode for all thread counts.
   fraction is `f = (2r - 1) / (2p - 1 - 2r(p - 1))`. `r = 0.5` gives `f = 0`
   (scales), `r >= 1` means `f = 1` or worse.
 
+### 2. Invocation counts
+
+For each routine with `1 - f < 0.8`, count its invocations at `p` and `2p`
+threads; go back to step 1 if needed. Profilers mostly lack exact counts, so use
+`gdb` (build with `-g`; `f` is the routine):
+
+```bash
+OMP_NUM_THREADS=$p gdb -batch -ex 'break f' -ex 'ignore 1 1000000000' \
+  -ex run -ex 'info breakpoints' --args ./app   # "already hit N times"
+```
+
 ## Evaluate and follow up
 
 Judge each routine by `1 - f`; the worst one decides.
@@ -49,13 +65,21 @@ Judge each routine by `1 - f`; the worst one decides.
 | Result                | Hypothesis         | Next |
 |-----------------------|--------------------|------|
 | `1 - f >= 0.8`        | refuted            | open nodes: `shareing:intra-node-concurrency`, `shareing:intra-node-numa` |
-| `0.6 <= 1 - f < 0.8`  | supported          | `shareing:core` for the affected routines |
-| `1 - f < 0.6`         | strongly supported | `shareing:core` for the affected routines |
+| `0.6 <= 1 - f < 0.8`  | supported          | count invocations |
+| `1 - f < 0.6`         | strongly supported | count invocations |
+
+For supported routines, the counts decide where the growth comes from:
+
+| Invocations               | Meaning                  | Next |
+|---------------------------|--------------------------|------|
+| grow with the thread count | work is redundant       | none |
+| independent of it         | each call gets costlier  | `shareing:core` for these routines, including memory access effects |
 
 **Always list the routines explicitly:** either the top 10 most expensive
 functions or all functions consuming more than 1% of the runtime, whichever is
 the smaller number. Give `S(p)`, `S(2p)` and `1 - f` for each of them, also if
-the hypothesis is refuted. Then state the conclusion. If
+the hypothesis is refuted, and the invocation counts where they were taken. Then state the
+conclusion. If
 refuted: "As the time spent in the expensive routines does not grow with the
 thread count, the hypothesis that redundant work explains poor scaling does not
 hold. The reason for poor scaling has to be something else." If supported, name
