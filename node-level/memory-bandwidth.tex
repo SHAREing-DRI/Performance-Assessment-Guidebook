@@ -1,80 +1,73 @@
-\section{NUMA effects}
-\label{section:node-level:numa}
+\section{Memory bandwidth}
+\label{section:node-level:memory-bandwidth}
 
-%Gibt es ein Amdahl law?
-%   \item[$\boxplus$] Use Amdahl's law to characterise your code. If it fits to
-%   the law, i.e.~there is an $f_{\text{intra}}$ such that
-%   \eqref{equation:amdahl:speedup}.
+\begin{hypothesis}{Memory bandwidth}{ \nameref{section:node-level:redundant-admin} }
+ Due to many cores hitting the memory, the bandwidth is congested.
+\end{hypothesis}
 
-% Allocate memory where you need it
-% APS can provide this indicator
+\noindent
+At this point, we have excluded that there's algorithmic characteristics that avoid the code to scale.
+It consequently has to be a machine property that slows the execution down.
 
-On modern cluster nodes, with large numbers of CPU cores, the shared memory is
-often split into distinct regions known as Non-Unified Memory Access (NUMA) or
-cache-coherent NUMA (ccNUMA) domains. These behave as shared memory systems,
-however, because they are not the same physical block of memory some accesses
-have to pass through an interconnect rather than the through the cache
-hierarchy. This incurs a performance penalty for memory accesses across NUMA
-domains. In short, we want to ensure that, as much as possible, memory accesses
-are carried within NUMA domains, rather than across them.
 
-\subsection{NUMA tools and performance counters}
+\subsection{Data collection}
 
-There are multiple ways of detecting NUMA issues but we begin with a simple
-test which can imply NUMA effects are present. The \texttt{numactl} command is
-common on Linux commands and is responsible for controlling NUMA policies on
-systems, including how memory is laid out across processes. Without digging
-into the details of \texttt{numactl} at this stage, one simple test for NUMA
-effects is listed below.
+Bandwidth measurements are best done with a tool having access to performance counters.
+The clue in this example is that we compare the memory access characteristics for various thread counts and relate them to a roofline model,
+and that we try to narrow any data down to individual routines.
 
-\begin{instructions}{\texttt{numactl}}
-  We can run our code executable, \texttt{code}, through the \texttt{numactl} command 
-  \begin{verbatim}
-    numactl --interleave ./code
-  \end{verbatim}
-  If there is a difference in the runtime of the code with and without this prepended NUMA command, then this can imply NUMA effects are present.
-\end{instructions}
+For all tools, we track the main memory access characteristics for various thread counts,
+and then we relate the outcome to the theoretical bandwidth that could be obtained on a system.
 
-If our \texttt{numactl} test implies that NUMA effects may be present, then we
-can explore further by using performance counters. 
+
 
 \begin{instructions}{\likwid}
-  We can once again turn to \likwid to run our executable, \texttt{code}, this time accessing NUMA performance counters with the \texttt{NUMA} performance group 
-  \begin{verbatim}
-    likwid-perfctr -g NUMA -c 0-3 ./code
-  \end{verbatim}
-  Where we have selected a pinning of the first four cores but this is just illustrative.
+ \likwid{} is not the optimal tool for this task, as its marker API is not made for multithreaded applications.
+ As long as there's a single dominant routine in the execution profile, this is not a big issue. 
+ If there are many ``hotspots'' in a code, \likwid's data has to be examined with care.
+ 
+ Before you do so, run \texttt{likwid-benchmark} to obtain an upper bound for the actual memory throughput. 
 \end{instructions}
 
-NUMA-related performance counters and metrics can vary a lot across systems, so
-these diagnostics should all be used to build up a picture, rather than being
-direct evidence of specific problems.
 
-\subsection{First-touch policy}
 
-Often NUMA effects stem from the lack of the so-called `first-touch policy', in
-which memory is allocated close to the processes that first `touched' it. Here,
-by `touch' we mean \emph{write to}. This could, for example, be during the
-initialisation stage of a code in which objects are being created. If these
-initialisations are done in serial, but the code is OpenMP parallel, the memory
-pages for these allocations will be mapped to the process running the
-initialisations. This will then create a performance penalty during the runtime.
+\subsection{Evaluation}
 
-We do not here work through how to engineer codes to avoid NUMA effects but, in
-short, when initialising data for a parallel application it is best to
-initialise within a parallel region to improve data locality. For example, when
-creating an array in an OpenMP application, wrapping the initialisation in an
-OpenMP parallel pragma will assign the data to the local memory of the parallel
-processes. Likewise, we need to ensure that the same OpenMP schedule is used in
-the initialisation as in all other computational loops, and this can be
-achieved by using a \emph{static schedule}. We can also use \texttt{numactl} to
-allocate memory in a round-robin fashion. Similarly, on many systems NUMA
-balancing maybe switched on though again it is typically good practice to
-implement a first-touch policy
+The evaluation is almost boring:
+We determine the theoretical bandwidth $B^{\text{opt}}$ that a realistic code could obtain on a system and relate it to the bandwidth $B^{F_i}$ that we get for our routines $F_i$ of interest.
 
-This can help us assess the presence NUMA effects because we can focus our
-analysis on initialisation steps to see if a first-touch policy has been
-included. As in previous sections, if we want to be kernel specific in our
-analysis we can use the \likwid marker API to wrap loops and kernels to access
-performance counters to get further details on the NUMA effects on kernels that
-contribute significantly to runtime.
+\begin{flaw}
+  Having a single memory-bound kernel does not necessarily mean that the overall code is memory bound.
+\end{flaw}
+
+
+\begin{enumerate}
+  \item[$\boxtimes$] $B^{F_i} \geq 0.8 \ B^{\text{opt}}$ suggests that bandwidth is not imposing any reasonable issues for a code.
+  \item[$\boxtimes$] For $0.6 \ B^{\text{opt}} \leq B^{F_i} < 0.8 \ B^{\text{opt}}$, the routine hits the memory heavily, but the memory bandwidth alone is likely not the only issue even though it needs attention.
+  \item[$\boxtimes$] A value of $B^{F_i} < 0.6 \ B^{\text{opt}}$ suggests that the function $F_i$ has a severe memory bandwidth issue.
+\end{enumerate}
+ 
+
+\subsection{Recommendations}
+
+We are measuring individual routines.
+For realistic applications with a mixture of different routines, having a function severely penalised for memory access suggests that a code might be better of with a mixture of routines:
+Some of them hitting the memory hard, others not.
+It is the timing of tasks (parallel work) which is unfortunate.
+
+
+
+
+\paragraph*{How it works}
+
+\begin{itemize}[noitemsep]
+  \item[$\boxplus$] Break down the memory access measurements to individual routines.
+\end{itemize}
+
+
+\paragraph*{How it does not work}
+
+\begin{itemize}[noitemsep]
+  \item[$\boxminus$] Take a global statement (``not memory-bound'') to derive statements for each and every routine.
+\end{itemize}
+
