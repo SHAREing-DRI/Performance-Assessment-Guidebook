@@ -21,8 +21,8 @@ imbalance causes the poor scaling.
 ## Measure
 
 - Run at the smallest core count where performance deteriorates.
-- Get the busy time `t_i` of each of the `p` cores. Busy means computing: spin
-  and wait time do not count.
+- Get the busy time `t_i` of each of the `p` cores. Busy excludes spin, wait
+  and overhead time (some tools call it "effective time").
 - VTune: bottom-up view of the hotspots or threading analysis; HPC Performance
   Characterization for single loops and functions (data parallelism). Task-based
   codes may need manual analysis.
@@ -34,7 +34,7 @@ imbalance causes the poor scaling.
 
 | Result            | Hypothesis         | Next |
 |-------------------|--------------------|------|
-| `B >= 0.8`        | refuted            | `shareing:intra-node-numa` or `shareing:intra-node-redundant-work` |
+| `B >= 0.8`        | refuted            | `shareing:intra-node-redundant-work` († or `shareing:intra-node-numa`) |
 | `0.6 <= B < 0.8`  | supported          | `shareing:intra-node-tasks-too-big` |
 | `B < 0.6`         | strongly supported | `shareing:intra-node-tasks-too-big` |
 

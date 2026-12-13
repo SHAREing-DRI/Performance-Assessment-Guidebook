@@ -55,5 +55,6 @@ flowchart TD
   BAL -- imbalanced --> BIG
   SER -.-> SYN
   BAL -. balanced but still slow .-> NUM
-  BAL -. balanced but still slow .-> RED
+  BAL -- balanced but still slow --> RED
+  RED -- redundant work found --> COR["core<br/>Core deep dive on the affected routines"]
 ```
