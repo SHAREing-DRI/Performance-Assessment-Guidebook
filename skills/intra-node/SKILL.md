@@ -39,6 +39,7 @@ flowchart TD
   SYN["intra-node-synchronisation<br/>Too much synchronisation"]
   NUM["intra-node-numa<br/>Memory accesses cross NUMA domains"]
   RED["intra-node-redundant-work<br/>Administrative work grows with core count"]
+  MBW["intra-node-memory-bandwidth<br/>Cores exhaust the memory bandwidth"]
   STOP["Stop: poor coverage explains the poor scaling"]
 
   S --> COV
@@ -56,5 +57,9 @@ flowchart TD
   SER -.-> SYN
   BAL -. balanced but still slow .-> NUM
   BAL -- balanced but still slow --> RED
+  RED -- no redundant work --> MBW
+  RED -- invocations independent of thread count --> MBW
+  MBW -.-> NUM
+  MBW -. bandwidth exhausted .-> COR
   RED -- invocations independent of thread count --> COR["core<br/>Core and memory access deep dive on the affected routines"]
 ```
