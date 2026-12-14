@@ -1,0 +1,27 @@
+\section{Shared caches}
+\label{section:node-level:shared-caches}
+
+On current processors, the threads do not each have the whole cache hierarchy to themselves.
+Figure~\ref{figure:node-level:shared-caches} shows this for an Intel Core Ultra~9 285K (Arrow Lake), which combines two types of cores:
+
+\begin{figure}[htb]
+ \begin{center}
+  \includegraphics[width=0.9\textwidth]{node-level/shared-caches.pdf}
+ \end{center}
+  \caption{
+   Logical view of the cache hierarchy of an Intel Core Ultra~9 285K.
+   The positions of the cores on the chip and their numbering by the operating system differ from this sketch.
+   \label{figure:node-level:shared-caches}
+  }
+\end{figure}
+
+\begin{itemize}
+  \item All 24 cores share one L3 cache of 36~MByte.
+  \item Each of the eight performance cores has an L2 cache of 3~MByte for itself.
+  \item The sixteen efficiency cores are grouped into clusters of four, and the four cores of a cluster share one L2 cache of 4~MByte.
+\end{itemize}
+
+\noindent
+A thread therefore has a different amount of cache at its disposal depending on where it runs and on what its neighbours do.
+If four threads occupy one efficiency core cluster, each of them has on average 1~MByte of L2 cache, while a thread on a performance core has 3~MByte.
+Sizes and sharing differ from one processor generation to the next, so check the machine you work on, for example with \texttt{likwid-topology} or \texttt{lstopo}.

@@ -10,7 +10,7 @@
 If we keep the problem size fixed, a routine works on the same data no matter how many threads we use.
 If it reuses these data while they are still in the cache, it should therefore suffer from about the same total number of cache misses for any thread count.
 With thrashing, this number grows:
-More threads hold more data at the same time, such that the share of a shared cache per thread shrinks (capacity misses), and more addresses compete for the same cache sets (conflict misses).
+More threads hold more data at the same time, such that the share of a shared cache (Section~\ref{section:node-level:shared-caches}) per thread shrinks (capacity misses), and more addresses compete for the same cache sets (conflict misses).
 
 Only data which would otherwise still be in the cache can be thrashed out of it.
 A routine which touches its data for the first time (cold misses, if the hardware prefetcher does not hide them), or which streams through data exactly once, has to go to the main memory anyway.
@@ -29,7 +29,7 @@ The problem size and the thread pinning have to remain the same for all measurem
 
 \begin{instructions}{\likwid}
   The group \texttt{MEM} measures the data volume moved from and to the main memory, i.e.~what misses in the shared last-level cache.
-  The group \texttt{L3} measures the data volume moved between L2 and L3, i.e.~what misses in the private caches.
+  The group \texttt{L3} measures the data volume moved between L2 and L3, i.e.~what misses in L2, which is private to some cores and shared by others.
   Use the marker API to obtain these data for individual routines:
   \begin{verbatim}
 for p in 1 2 4 8 16 32; do
@@ -99,7 +99,7 @@ We compare the serial run with the run on the critical thread count $p$, and app
 
 
 \noindent
-If the machine has several shared last-level caches, for example on two sockets, we can double-check a positive result:
+If the machine has several shared caches of the same level, for example the L3 caches of two sockets or the L2 caches of the efficiency core clusters, we can double-check a positive result:
 Run again with the same thread count, but spread the threads over more of these caches (\texttt{OMP\_PROC\_BIND=spread}).
 If the misses drop, the threads have indeed been competing for cache capacity.
 
