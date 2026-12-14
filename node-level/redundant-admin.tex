@@ -95,7 +95,7 @@ If you suffer from the present flaw,
      While this might introduce a load balancing issue (Section~\ref{section:node-level:balancing}), it might free resources for other computations (if the node is oversubscribed, i.e.~hosts more tasks than it has threads) and hence reduce the time to solution;
    \item propose to introduce lookup tables to speed up the administrative work;
    \item dive deeper into a single-core analysis of the repetitive work. This is particular relevant if the invocation count is independent of the thread count and/or the time per invocation increases as the thread count increases..
-   \item study memory access effects. This is particular relevant if the invocation count is independent of the thread count and the time per invocation increases as the thread count increases.
+   \item study memory access effects (Sections~\ref{section:node-level:memory-bandwidth} and~\ref{section:node-level:cache-trashing}). This is particular relevant if the invocation count is independent of the thread count and the time per invocation increases as the thread count increases.
 \end{itemize}
 
  
