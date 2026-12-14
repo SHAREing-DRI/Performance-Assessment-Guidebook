@@ -39,6 +39,9 @@ Rationale: guidebook PDF (`../../main.pdf`), Chapter 7 "Workflow".
    - what: the metric tied to the hypothesis.
 4. **Measure** only what the hypothesis needs. Explore and zoom after collection
    if affordable; otherwise filter (marker APIs, precompilers, filter files).
+   If the guidebook or the skill describes different tools, **ask the user
+   interactively which ones to try out** before using any. Do not run through
+   all of them by default.
 5. **Evaluate:** supported, refuted or inconclusive.
 6. **Log** every hypothesis: parent, search space, expectation, setup (tool,
    flags, markers, filters, exclusive machine confirmed), result, verdict, open
