@@ -1,0 +1,130 @@
+\section{Cache trashing}
+\label{section:node-level:cache-trashing}
+
+\begin{hypothesis}{Cache trashing}{ \nameref{section:node-level:redundant-admin} }
+ As many cores access memory, cache lines are evicted all the time which are still in use. 
+ The code becomes victim of conflict and capacity misses.
+\end{hypothesis}
+
+\noindent
+
+
+\subsection{Data collection}
+
+Bandwidth measurements are best done with a tool that has access to the hardware performance counters.
+The key idea is that we compare the memory access characteristics for various thread counts, relate them to a roofline model,
+and try to narrow the data down to individual routines.
+So for all tools, we track the main memory access characteristics for various thread counts,
+and then we relate the outcome to the bandwidth that could be obtained on the system.
+
+
+
+\begin{instructions}{\likwid}
+ \likwid{} is not the optimal tool for this task, as its marker API is not made for multithreaded applications.
+ As long as there is a single dominant routine in the execution profile, this is not a big issue.
+ If there are many ``hotspots'' in a code, \likwid's data has to be examined with care.
+
+ Before you take any measurements, run \texttt{likwid-bench} to obtain an upper bound for the actual memory throughput.
+\end{instructions}
+
+
+
+\begin{instructions}{\vtune}
+  \vtune{} offers two analysis types which are relevant here.
+  Both are found under \emph{Micro Architecture} when you configure an analysis.
+
+  \begin{center}
+   \includegraphics[width=0.45\textwidth]{node-level/vtune-memory-analysis-selection.png}
+  \end{center}
+
+  \noindent
+  \emph{Memory Access} is the analysis that yields bandwidth figures in GB/s.
+  Its summary reports the maximum bandwidth of the platform, which \vtune{} measures before the run (\emph{Evaluate max DRAM bandwidth}), as well as the observed and the average bandwidth.
+  The Bottom-up view plots the bandwidth over time.
+
+  \emph{Microarchitecture Exploration} tells you for each routine how many clockticks it loses waiting for the DRAM (\emph{DRAM Bound}), and whether this is due to the \emph{Memory Bandwidth} or the \emph{Memory Latency}.
+  In the graphical user interface, you have to tick \emph{Analyze memory bandwidth} to obtain the bandwidth over time, too:
+
+  \begin{center}
+   \includegraphics[width=0.45\textwidth]{node-level/vtune-uarch-bandwidth-knob.png}
+  \end{center}
+
+  \noindent
+  Both analyses rely on hardware performance counters, which ordinary users are often not allowed to read\footnote{
+    \vtune{} collects these data either through Intel's sampling driver or through Linux perf.
+    To use the driver, your account has to be a member of the group that owns the driver devices, which is \texttt{vtune} by default.
+    Log in again after you have added yourself:\\
+    \texttt{sudo usermod -aG vtune \$USER}\\
+    Without the driver, perf has to be allowed to collect system-wide data, and a second setting has kernel symbols resolved:\\
+    \texttt{sudo sysctl -w kernel.perf\_event\_paranoid=0}\\
+    \texttt{sudo sysctl -w kernel.kptr\_restrict=0}\\
+    These two settings are lost after a reboot unless you write them into a file in \texttt{/etc/sysctl.d/}.
+    All of these weaken the security of a system, so on a shared machine this decision is up to its administrator.
+    Virtual machines often cannot provide the counters at all.
+  }.
+  On the command line, run the two analyses for several thread counts:
+  \begin{verbatim}
+export OMP_PROC_BIND=close OMP_PLACES=cores
+for p in 1 2 4 8 16 32; do
+  OMP_NUM_THREADS=$p vtune -collect memory-access \
+    -r ma_p$p ./app
+  vtune -report summary -r ma_p$p > ma_p$p.txt
+  g=bandwidth-domain,bandwidth-utilization-type,function
+  vtune -report hotspots -r ma_p$p -group-by $g \
+    -format csv -csv-delimiter comma > ma_p$p.csv
+
+  OMP_NUM_THREADS=$p vtune -collect uarch-exploration \
+    -knob collect-memory-bandwidth=true -r ue_p$p ./app
+  vtune -report hotspots -r ue_p$p -group-by function \
+    -format csv -csv-delimiter comma > ue_p$p.csv
+done
+  \end{verbatim}
+
+  \noindent
+  \vtune{} measures the bandwidth of the whole machine, not of a single routine.
+  The report grouped by bandwidth utilisation shows how much of a routine's time is spent while the bandwidth is high, medium or low.
+  To obtain a number in GB/s for one routine, you have to select a time span in the Bottom-up timeline in which only this routine runs, and filter the view by this selection.
+\end{instructions}
+
+
+
+\subsection{Evaluation}
+
+The evaluation is almost boring:
+We determine the bandwidth $B^{\text{opt}}$ that a realistic code could obtain on a system, and relate it to the bandwidth $B^{F_i}$ that we measure while our routines $F_i$ of interest run.
+Obtain both values with the same tool, as tools differ in which data transfers they count.
+
+\begin{flaw}
+  Having a single memory-bound kernel does not necessarily mean that the overall code is memory bound.
+\end{flaw}
+
+
+\begin{enumerate}
+  \item[$\boxtimes$] A value of $B^{F_i} \geq 0.8 \ B^{\text{opt}}$ indicates that routine $F_i$ saturates the memory, i.e.~it has a severe memory bandwidth issue.
+  \item[$\boxtimes$] For $0.6 \ B^{\text{opt}} \leq B^{F_i} < 0.8 \ B^{\text{opt}}$, the routine hits the memory heavily. It needs attention, but the memory bandwidth alone is likely not the only issue.
+  \item[$\boxtimes$] $B^{F_i} < 0.6 \ B^{\text{opt}}$ suggests that the hypothesis is wrong for $F_i$: the memory bandwidth is not what holds this routine back.
+\end{enumerate}
+
+
+\subsection{Recommendations}
+
+Our measurements are per routine.
+In a realistic application with a mixture of routines, one routine being severely penalised by its memory accesses suggests that the code would benefit from running a different mix concurrently:
+some routines hitting the memory hard, others not.
+In other words, it is the scheduling of the (parallel) work which is unfortunate.
+
+
+
+\paragraph*{How it works}
+
+\begin{itemize}[noitemsep]
+  \item[$\boxplus$] Break down the memory access measurements to individual routines.
+\end{itemize}
+
+
+\paragraph*{How it does not work}
+
+\begin{itemize}[noitemsep]
+  \item[$\boxminus$] Take a global statement (``not memory-bound'') and derive statements from it for each and every routine.
+\end{itemize}
+
