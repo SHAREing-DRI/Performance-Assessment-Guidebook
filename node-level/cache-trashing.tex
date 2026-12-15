@@ -145,7 +145,8 @@ If the misses drop, the threads have indeed been competing for cache capacity.
 \begin{flaw}
  Frequent memory allocations (with memory pooling) run risk that threads pass memory regions between each other
  even though there are no real logical dependencies. 
- Therefore, it is important that we check for synchronisation issues (Section~\ref{section:node-level:synchronisation}) first.  
+ Therefore, it is important that we check for synchronisation issues (Section~\ref{section:node-level:synchronisation}) first
+ before we draw a conclusion if there is a sign of cache trashing (and there are allocations in the functions of interest).
 \end{flaw}
 	
 
