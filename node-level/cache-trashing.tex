@@ -18,6 +18,33 @@ Its number of misses does not depend on $p$.
 Cache lines which travel between cores as threads write to the same line (true or false sharing) are a different mechanism, too, and are not covered by this hypothesis.
 
 
+The reason for this behaviour is rooted in the dominant chip architecture of systems:
+On current processors, the threads do not each have the whole cache hierarchy to themselves.
+Figure~\ref{figure:node-level:shared-caches} shows this for an Intel Core Ultra~9 285K (Arrow Lake), which combines two types of cores:
+
+\begin{figure}[htb]
+ \begin{center}
+  \includegraphics[width=0.9\textwidth]{node-level/shared-caches.pdf}
+ \end{center}
+  \caption{
+   Logical view of the cache hierarchy of an Intel Core Ultra~9 285K.
+   The positions of the cores on the chip and their numbering by the operating system differ from this sketch.
+   \label{figure:node-level:shared-caches}
+  }
+\end{figure}
+
+\begin{itemize}
+  \item All 24 cores share one L3 cache of 36~MByte.
+  \item Each of the eight performance cores has an L2 cache of 3~MByte for itself.
+  \item The sixteen efficiency cores are grouped into clusters of four, and the four cores of a cluster share one L2 cache of 4~MByte.
+\end{itemize}
+
+\noindent
+A thread therefore has a different amount of cache at its disposal depending on where it runs and on what its neighbours do.
+If four threads occupy one efficiency core cluster, each of them has on average 1~MByte of L2 cache, while a thread on a performance core has 3~MByte.
+Sizes and sharing differ from one processor generation to the next, so check the machine you work on, for example with \texttt{likwid-topology} or \texttt{lstopo}.
+
+
 \subsection{Data collection}
 
 Again, we first pick the routines of interest, i.e.~the top 10 routines or every routine which consumes more than 1\% of the runtime---whichever yields fewer routines.
@@ -109,11 +136,11 @@ If the misses drop, the threads have indeed been competing for cache capacity.
 If a routine thrashes the cache,
 
 \begin{itemize}
-  \item reduce the amount of data which each thread has to keep in the cache, for example through tiling (cache blocking), and choose the tile size relative to the share of the shared cache which a single thread has at the critical thread count;
-  \item check for arrays or slices of arrays which lie a multiple of the cache way size apart, as they compete for the same cache sets; padding or a different data layout can resolve such conflicts;
-  \item avoid that many cache-hungry tasks run at the same time, i.e.~mix them with tasks which do not rely on the cache;
-  \item ensure that subsequent work on the same data is done by the same core, and that tasks are not so small (Section~\ref{section:node-level:tasks-too-small}) that the data are fetched again and again;
-  \item dive deeper into a single-core analysis of the affected routines (Chapter~\ref{chapter:core analysis}).
+  \item reduce the amount of data which each thread has to keep in the cache, for example through tiling (cache blocking), and choose the tile size relative to the share of the shared cache which a single thread has at the critical thread count.
+    Such a step would subsequently require a dive deeper into a single-core analysis of the affected routines (Chapter~\ref{chapter:core analysis});
+  \item check for arrays or slices of arrays which lie a multiple of the cache way size apart, as they compete for the same cache sets; padding or a different data layout can resolve such conflicts.
+    It might also make sense to study first-touch semantics to ensure that pages are tied to the right threads;
+  \item avoid that many cache-hungry tasks run at the same time, i.e.~mix them with tasks which do not rely on the cache.
 \end{itemize}
 
 
