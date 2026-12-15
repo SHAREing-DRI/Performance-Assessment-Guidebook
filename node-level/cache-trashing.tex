@@ -20,7 +20,7 @@ Cache lines which travel between cores as threads write to the same line (true o
 
 \subsection{Data collection}
 
-We first pick the routines of interest, i.e.~the top 10 routines or every routine which consumes more than 1\% of the runtime---whichever yields fewer routines.
+Again, we first pick the routines of interest, i.e.~the top 10 routines or every routine which consumes more than 1\% of the runtime---whichever yields fewer routines.
 Among these, only the routines which spend a relevant share of their time waiting for data from the caches or the main memory matter.
 For them, we count the cache misses, or the data volume moved into a cache level, for various thread counts,
 and we sum up these counts over all threads.
