@@ -78,7 +78,7 @@ Judge each routine by `1 - f`; the worst one decides.
 
 | Result                | Hypothesis         | Next |
 |-----------------------|--------------------|------|
-| `1 - f >= 0.8`        | refuted            | `shareing:intra-node-memory-bandwidth`; other open nodes: `shareing:intra-node-concurrency`, `shareing:intra-node-numa` |
+| `1 - f >= 0.8`        | refuted            | `shareing:intra-node-memory-bandwidth`, `shareing:intra-node-synchronisation`; other open nodes: `shareing:intra-node-concurrency`, `shareing:intra-node-numa` |
 | `0.6 <= 1 - f < 0.8`  | supported          | count invocations |
 | `1 - f < 0.6`         | strongly supported | count invocations |
 
@@ -87,7 +87,7 @@ For flagged routines, the counts decide where the growth comes from:
 | Invocations                | Meaning                 | Next |
 |----------------------------|-------------------------|------|
 | grow with the thread count | work is redundant       | remove it, or move it into a serial pre-processing step (may cause imbalance, see `shareing:intra-node-balancing`), or use lookup tables |
-| independent of it          | each call gets costlier | `shareing:intra-node-memory-bandwidth`, `shareing:intra-node-cache-thrashing`, `shareing:core` for these routines |
+| independent of it          | each call gets costlier | `shareing:intra-node-memory-bandwidth`, `shareing:intra-node-cache-thrashing`, `shareing:intra-node-synchronisation`, `shareing:core` for these routines |
 
 **Always list the routines explicitly:** the table of step 1 covers the top 10
 most expensive functions or all functions consuming more than 1% of the

@@ -36,7 +36,7 @@ flowchart TD
   SMT["intra-node-tasks-too-small<br/>Tasking overhead dominates"]
   SML["intra-node-loops-too-small<br/>Loop segments are too small"]
   SER["intra-node-task-serialisation<br/>Tasks lock each other out"]
-  SYN["intra-node-synchronisation<br/>Too much synchronisation"]
+  SYN["intra-node-synchronisation<br/>Too much synchronisation and lock contention"]
   NUM["intra-node-numa<br/>Memory accesses cross NUMA domains"]
   RED["intra-node-redundant-work<br/>Administrative work grows with core count"]
   MBW["intra-node-memory-bandwidth<br/>Cores exhaust the memory bandwidth"]
@@ -56,6 +56,8 @@ flowchart TD
   CON -- concurrency high --> SER
   BAL -- imbalanced --> BIG
   SER -.-> SYN
+  RED --> SYN
+  SYN -.-> NUM
   BAL -. balanced but still slow .-> NUM
   BAL -- balanced but still slow --> RED
   RED -- no redundant work --> MBW
