@@ -62,6 +62,30 @@ These apply to the chat answer and to the HTML page.
   user explicitly asks. Listing the follow-up hypotheses of the graph, to choose
   from, is not a suggestion.
 
+## After each analysis
+
+Close every evaluation with one of the following, based on its verdict:
+
+- **Hypothesis ruled out:** go straight on to the next hypothesis along the
+  dependency graph (the skill's follow-ups); do not offer to dive deeper.
+  - One unexplored successor: take it, and say so.
+  - Several unexplored successors: ask the analyst which to take.
+  - No successor: backtrace through the analysis graph (the log of step 6) to
+    the nearest node that still has unexplored successors, name these, and ask
+    the analyst which to take. If none is left anywhere, say that the graph is
+    exhausted.
+- **Hypothesis supported, or not ruled out completely** (inconclusive, a
+  routine "not measured", only some routines or thread counts covered, a
+  borderline value): always offer to dive deeper. Come up with a few ideas how
+  to do so, e.g. more thread counts or routines, another tool or counter, a
+  narrower phase, a control experiment. Turn the chosen ones into a plan (what
+  is measured, in which search space, with which tool, what supports or refutes
+  the hypothesis afterwards) and **have the analyst approve it before running
+  anything.** Do not start the next measurement unapproved.
+
+Ideas for diving deeper concern the analysis, not the code. They are no
+suggestions in the sense of "Reporting results".
+
 ## Science code
 
 Do not ask for labels up front. Only if an evaluation needs to know which
@@ -73,7 +97,7 @@ routines do the actual calculations, ask a domain expert. Do not guess.
   `intra-node`, `inter-node`) and follow the edges of its graph. No random
   jumps.
 - Where several edges are open, ask the analyst which to take. Return to the
-  others after dead ends.
+  others after dead ends (see "After each analysis").
 - If a node has no skill yet, say so and continue only if the analyst agrees.
 
 ## Do not
