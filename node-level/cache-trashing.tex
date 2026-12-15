@@ -144,6 +144,7 @@ If the misses drop, the threads have indeed been competing for cache capacity.
 
 \subsection{Recommendations}
 
+\begin{wip}
 If a routine thrashes the cache, it is important to find the cause for this behaviour. 
 Most of the time 
 
@@ -173,6 +174,7 @@ It has not been confirmed, because the snoop counters could not be read.
   \item avoid that many cache-hungry tasks run at the same time, i.e.~mix them with tasks which do not rely on the cache;
   \item alter the pinning of threads to cores, for example by setting \texttt{OMP\_PROC\_BIND=spread}.
 \end{itemize}
+\end{wip}
 
 
 \paragraph*{How it works}
