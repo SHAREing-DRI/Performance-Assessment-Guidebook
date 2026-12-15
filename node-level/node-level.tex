@@ -26,6 +26,17 @@ The code can be returned immediately to the developers.
 Otherwise, we take it from there (Figure~\ref{figure:core:decision-graph}).
 
 
+\noindent
+Most sections of this chapter close their evaluation with the same three-level rubric, marked by a traffic light:
+\begin{center}
+  \trafficlight{green}\ the hypothesis is wrong for this routine---move on;\quad
+  \trafficlight{yellow}\ it contributes, but is likely not the only cause;\quad
+  \trafficlight{red}\ it is critical.
+\end{center}
+The thresholds are 0.8 and 0.6 of the respective metric or, for metrics that measure a loss, 0.2 and 0.4.
+Mind that for the memory bandwidth, a \emph{high} value is critical, while for most other metrics a low one is.
+
+
 %\includegraphics[width=0.8\textwidth]{node-level/whiteboard-intra-node.png}
 
 

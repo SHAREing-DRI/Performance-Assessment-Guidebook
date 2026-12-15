@@ -124,9 +124,9 @@ We compare the serial run with the run on the critical thread count $p$, and app
 
 
 \begin{enumerate}
-  \item[$\boxtimes$] $M^{F_i}(1) / M^{F_i}(p) \geq 0.8$ suggests that the hypothesis is wrong for $F_i$.
-  \item[$\boxtimes$] For $0.6 \leq M^{F_i}(1) / M^{F_i}(p) < 0.8$, routine $F_i$ loses data from the cache which it would otherwise reuse.
-  \item[$\boxtimes$] A value of $M^{F_i}(1) / M^{F_i}(p) < 0.6$ indicates that $F_i$ is severely thrashing the cache.
+  \item[\trafficlight{green}] $M^{F_i}(1) / M^{F_i}(p) \geq 0.8$ suggests that the hypothesis is wrong for $F_i$.
+  \item[\trafficlight{yellow}] For $0.6 \leq M^{F_i}(1) / M^{F_i}(p) < 0.8$, routine $F_i$ loses data from the cache which it would otherwise reuse.
+  \item[\trafficlight{red}] A value of $M^{F_i}(1) / M^{F_i}(p) < 0.6$ indicates that $F_i$ is severely thrashing the cache.
 \end{enumerate}
 
 

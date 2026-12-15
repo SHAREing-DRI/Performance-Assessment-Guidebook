@@ -18,6 +18,19 @@
 \newcommand{\vtune}         {VTune}
 \newcommand{\valgrind}      {Valgrind}
 
+
+% Traffic light cartoon for the rubrics: \trafficlight{green}, {yellow} or {red}.
+% The lamp of the verdict is lit, the other two are dark.
+\newcommand{\trafficlight}[1]{%
+  \begin{tikzpicture}[baseline=-0.5ex,scale=0.55]
+    \fill[black!85, rounded corners=1.2pt] (-0.17,-0.64) rectangle (0.17,0.64);
+    \foreach \y/\c in {0.4/red, 0/yellow, -0.4/green}{%
+      \ifdefstring{\c}{#1}{\fill[\c!85!black] (0,\y) circle (0.12);}%
+                          {\fill[black!55] (0,\y) circle (0.12);}%
+    }
+  \end{tikzpicture}%
+}
+
 \newenvironment{instructions}[1]
   {\begin{mdframed}[backgroundcolor=gray!10] 
     \begin{mdframed}[backgroundcolor=blue!20] 

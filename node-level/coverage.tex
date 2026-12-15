@@ -49,12 +49,12 @@ of the time of the total execution is actually covered by parallel constructs.
 \subsection{Evaluation}
 
 \begin{enumerate}
-  \item[$\boxtimes$] $C_{\text{coverage}} \geq 0.8$ implies that at least 80\% of the code instructions are actually executed within a parallel regime. 
+  \item[\trafficlight{green}] $C_{\text{coverage}} \geq 0.8$ implies that at least 80\% of the code instructions are actually executed within a parallel regime. 
     In an ideal case, they should therefore run in parallel. 
     In practice, a threshold of 0.8 might be too generous for HPC codes.  
-  \item[$\boxtimes$] If we have only $0.6 \leq C_{\text{coverage}} < 0.8$, only a fraction of the code is actually parallelised.
+  \item[\trafficlight{yellow}] If we have only $0.6 \leq C_{\text{coverage}} < 0.8$, only a fraction of the code is actually parallelised.
     It consequently is no wonder if the code does not scale.
-  \item[$\boxtimes$] A value of $C_{\text{coverage}} < 0.6$ flags that an insufficient fraction of the code is parallelised.
+  \item[\trafficlight{red}] A value of $C_{\text{coverage}} < 0.6$ flags that an insufficient fraction of the code is parallelised.
 \end{enumerate}
 
 

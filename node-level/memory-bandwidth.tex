@@ -101,9 +101,9 @@ Obtain both values with the same tool, as tools differ in which data transfers t
 
 
 \begin{enumerate}
-  \item[$\boxtimes$] A value of $B^{F_i} \geq 0.8 \ B^{\text{opt}}$ indicates that routine $F_i$ saturates the memory, i.e.~it has a severe memory bandwidth issue.
-  \item[$\boxtimes$] For $0.6 \ B^{\text{opt}} \leq B^{F_i} < 0.8 \ B^{\text{opt}}$, the routine hits the memory heavily. It needs attention, but the memory bandwidth alone is likely not the only issue.
-  \item[$\boxtimes$] $B^{F_i} < 0.6 \ B^{\text{opt}}$ suggests that the hypothesis is wrong for $F_i$: the memory bandwidth is not what holds this routine back.
+  \item[\trafficlight{red}] A value of $B^{F_i} \geq 0.8 \ B^{\text{opt}}$ indicates that routine $F_i$ saturates the memory, i.e.~it has a severe memory bandwidth issue.
+  \item[\trafficlight{yellow}] For $0.6 \ B^{\text{opt}} \leq B^{F_i} < 0.8 \ B^{\text{opt}}$, the routine hits the memory heavily. It needs attention, but the memory bandwidth alone is likely not the only issue.
+  \item[\trafficlight{green}] $B^{F_i} < 0.6 \ B^{\text{opt}}$ suggests that the hypothesis is wrong for $F_i$: the memory bandwidth is not what holds this routine back.
 \end{enumerate}
 
 
