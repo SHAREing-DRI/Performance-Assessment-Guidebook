@@ -1,4 +1,4 @@
-\section{Redundant (administrative) work}
+\section{Redundant or increasing workload}
 \label{section:node-level:redundant-admin}
 
 
@@ -83,6 +83,12 @@ We can then apply our 80:20 rule:
   \item[$\boxtimes$] For $0.6 \leq (1-f_{\text{serial}}^{F_i}) < 0.8$, routine $F_i$ hosts too much redundant work.
   \item[$\boxtimes$] A value of $(1-f_{\text{serial}}^{F_i}) < 0.6$ indicates that the overhead of $F_i$ explodes with more threads.
 \end{enumerate}
+
+
+\begin{readerguide}
+  It is important to find out at this point if a routine's cost increases with $p$ or the routine is actually called more often.
+  From hereon, it is also advisable to focus only on the most critical routines.
+\end{readerguide}
 
 
 \subsection{Recommendations}

@@ -140,7 +140,8 @@ If a routine thrashes the cache,
     Such a step would subsequently require a dive deeper into a single-core analysis of the affected routines (Chapter~\ref{chapter:core analysis});
   \item check for arrays or slices of arrays which lie a multiple of the cache way size apart, as they compete for the same cache sets; padding or a different data layout can resolve such conflicts.
     It might also make sense to study first-touch semantics to ensure that pages are tied to the right threads;
-  \item avoid that many cache-hungry tasks run at the same time, i.e.~mix them with tasks which do not rely on the cache.
+  \item avoid that many cache-hungry tasks run at the same time, i.e.~mix them with tasks which do not rely on the cache;
+  \item alter the pinning of threads to cores, for example by setting \texttt{OMP\_PROC\_BIND=spread}.
 \end{itemize}
 
 
