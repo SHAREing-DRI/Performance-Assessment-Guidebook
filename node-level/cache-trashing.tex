@@ -1,7 +1,7 @@
 \section{Cache thrashing}
 \label{section:node-level:cache-trashing}
 
-\begin{hypothesis}{Cache thrashing}{ \nameref{section:node-level:increasing-workload} }
+\begin{hypothesis}{Cache thrashing}{ \nameref{section:node-level:synchronisation} and \nameref{section:node-level:increasing-workload} }
  As many cores access memory, cache lines are evicted all the time which are still in use.
  The code becomes victim of conflict and capacity misses.
 \end{hypothesis}
@@ -141,6 +141,13 @@ If the machine has several shared caches of the same level, for example the L3 c
 Run again with the same thread count, but spread the threads over more of these caches (\texttt{OMP\_PROC\_BIND=spread}).
 If the misses drop, the threads have indeed been competing for cache capacity.
 
+
+\begin{flaw}
+ Frequent memory allocations (with memory pooling) run risk that threads pass memory regions between each other
+ even though there are no real logical dependencies. 
+ Therefore, it is important that we check for synchronisation issues (Section~\ref{section:node-level:synchronisation}) first.  
+\end{flaw}
+	
 
 \subsection{Recommendations}
 

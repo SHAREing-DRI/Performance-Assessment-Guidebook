@@ -14,7 +14,6 @@ In contrast to a serial fraction in the sense of Amdahl's law, the cost of such 
 The more threads compete for the same lock, the longer each of them waits, and the more time the runtime and the operating system spend on administering the waiting.
 A lock which is hardly noticeable on four threads can dominate the runtime on 64 threads.
 
-\marginpar{A lot of fluctuation in the runtime from run to run can be a sign of too much synchronisation, as the order in which threads get the lock is non-deterministic.}
 
 Waiting for a lock materialises in different ways, depending on how the lock is realised:
 \begin{itemize}
@@ -88,6 +87,13 @@ With Intel Threading Building Blocks (TBB), the tabs might show a significant am
   A barrier looks like a lock in a profile, unless you check the synchronisation object (barrier vs.~mutex or critical section) in the Bottom-up view.
 \end{flaw}
 
+
+\begin{flaw}
+  A lot of fluctuation in the runtime from run to run can be a sign of too much synchronisation, as the order in which threads get the lock is non-deterministic
+  and might unlock/affect the follow-up execution.
+  Therefore, it is important to measure sufficiently long or to repeat runs otherwise.
+  It is also key to keep track of the variation of measurements.
+\end{flaw}
 
 \subsection{Evaluation}
 
