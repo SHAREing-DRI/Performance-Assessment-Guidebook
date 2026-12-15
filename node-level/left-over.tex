@@ -1,41 +1,6 @@
-Was wuerden wir haben, wenn alles in das System ginge direct?
+- CCZ4_timeStepWithRusanov kills me
+- cache trashing is an issue and that is due to the fact that I have 50 allocations and when 4 threads run, they pass their pages on between each other. This is where the pain comds from.
 
-
-CCZ4_timeStepWithRusanov kills me
-cache trashing
-
-
-┌─────┬──────────────────┬───────────┬──────────────────┬───────────┬──────────────────┬───────────┐
-  │  p  │ DRAM volume (GB) │ M(1)/M(p) │ L2→L3 loads (GB) │ M(1)/M(p) │ L2↔L3 total (GB) │ M(1)/M(p) │
-  ├─────┼──────────────────┼───────────┼──────────────────┼───────────┼──────────────────┼───────────┤
-  │ 1   │ 94.9             │ 1.00      │ 189              │ 1.00      │ 376              │ 1.00      │
-  ├─────┼──────────────────┼───────────┼──────────────────┼───────────┼──────────────────┼───────────┤
-  │ 2   │ 107.2            │ 0.89      │ 267              │ 0.71      │ 453              │ 0.83      │
-  ├─────┼──────────────────┼───────────┼──────────────────┼───────────┼──────────────────┼───────────┤
-  │ 4   │ 133.4            │ 0.71      │ 300              │ 0.63      │ 458              │ 0.82      │
-  ├─────┼──────────────────┼───────────┼──────────────────┼───────────┼──────────────────┼───────────┤
-  │ 8   │ 177.3            │ 0.54      │ 305              │ 0.62      │ 437              │ 0.86      │
-  └─────┴──────────────────┴───────────┴──────────────────┴───────────┴──────────────────┴───────────┘
-❯ 
-
-
-Muss ich nochmal nachdenken. Denn der L2/L3 ist ja eigentlich ok!? Noe, da passiert was.
-Pool functions themselves get costier, but it seems not to be lock.
-
-
-"Lock Contention"?????
-
-
-
-
-Numbers:
-- Serial time is 0.077 s (0.4%). Parallel regions take 19.337 s (99.6%).
-- Effective use is 3.16 cores out of 4 threads.
-- OpenMP load-imbalance potential is 2.1 s (10.8%).
-- Spin and overhead is 16.0 s (20.8% of CPU time). Of that, omp_set_lock is 11.5 s (14.9% of CPU time).
-
-
-In practive, it is however seldom the only issue, i.e.~we have seen a lot of codes which are reasonably well-balanced and nevertheless struggle to perform.
 
 
 
