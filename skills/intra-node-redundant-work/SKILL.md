@@ -73,7 +73,7 @@ For supported routines, the counts decide where the growth comes from:
 | Invocations               | Meaning                  | Next |
 |---------------------------|--------------------------|------|
 | grow with the thread count | work is redundant       | none |
-| independent of it         | each call gets costlier  | `shareing:intra-node-memory-bandwidth`, `shareing:core` for these routines |
+| independent of it         | each call gets costlier  | `shareing:intra-node-memory-bandwidth`, `shareing:intra-node-cache-thrashing`, `shareing:core` for these routines |
 
 **Always list the routines explicitly:** either the top 10 most expensive
 functions or all functions consuming more than 1% of the runtime, whichever is

@@ -40,6 +40,7 @@ flowchart TD
   NUM["intra-node-numa<br/>Memory accesses cross NUMA domains"]
   RED["intra-node-redundant-work<br/>Administrative work grows with core count"]
   MBW["intra-node-memory-bandwidth<br/>Cores exhaust the memory bandwidth"]
+  CTH["intra-node-cache-thrashing<br/>Threads evict each other's data from shared caches"]
   STOP["Stop: poor coverage explains the poor scaling"]
 
   S --> COV
@@ -60,6 +61,10 @@ flowchart TD
   RED -- no redundant work --> MBW
   RED -- invocations independent of thread count --> MBW
   MBW -.-> NUM
+  RED -- invocations independent of thread count --> CTH
+  MBW -.-> CTH
+  CTH -- thrashing --> COR
+  CTH -.-> NUM
   MBW -. bandwidth exhausted .-> COR
   RED -- invocations independent of thread count --> COR["core<br/>Core and memory access deep dive on the affected routines"]
 ```
