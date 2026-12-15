@@ -78,6 +78,28 @@ We also see that this synchronisation is caused by failed locks, which then make
 In the \emph{Bottom-up} view, narrow down the relevant program phase and group by \emph{Sync Object} or by \emph{Function / Call Stack}.
 This tells us where the waiting originates.
 With Intel Threading Building Blocks (TBB), the tabs might show a significant amount of \emph{Lock Contention}.
+
+\paragraph*{Looking for \texttt{\_\_kmpc\_set\_lock}.}
+With \openmp, locks and critical sections are not part of the user code, but are implemented by the \openmp{} runtime (\texttt{libiomp5} or \texttt{libomp}).
+Explicit locks (\texttt{omp\_set\_lock}) end up in the runtime function \texttt{\_\_kmpc\_set\_lock} (nested locks in \texttt{\_\_kmpc\_set\_nest\_lock}), and \texttt{critical} sections end up in \texttt{\_\_kmpc\_critical}.
+A thread which does not get the lock waits \emph{inside} these routines and their callees, i.e.~it spins there until the lock is released.
+Excessive synchronisation therefore shows up in the profile as follows:
+
+\begin{itemize}
+  \item In the Bottom-up (or the Hotspots) view, grouped by function, the functions \texttt{\_\_kmpc\_set\_lock} and \texttt{\_\_kmpc\_critical} rank high.
+    The same holds for runtime functions below them, whose names start with \texttt{\_\_kmp\_} (the wait and yield routines).
+    Their module is the \openmp{} runtime, not the application.
+  \item Their time is mainly \emph{Spin Time} (or \emph{Wait Time}), not \emph{Effective Time}.
+  \item The \emph{Caller/Callee} view or the call stack (Bottom-up, grouped by \emph{Function / Call Stack}) reveals the user function which calls the lock, i.e.~which lock we have to fix.
+  \item Their share grows with the thread count.
+    In a run with $p=1$, \texttt{\_\_kmpc\_set\_lock} is cheap or absent; at the critical core count, it takes a significant share of the thread time.
+\end{itemize}
+
+\noindent
+The function names depend on the compiler and the runtime version.
+For code which uses \texttt{pthread\_mutex\_lock} or \texttt{std::mutex} instead, search for \texttt{pthread\_mutex\_lock}, \texttt{\_\_lll\_lock\_wait} and \texttt{futex} calls.
+Mind that the mere presence of \texttt{\_\_kmpc\_set\_lock} in the profile is no evidence: every lock call costs a little, even if it is never contended.
+What counts as evidence is its share of the aggregated thread time (the metric $W_{\text{sync}}$ below) and the growth of this share with $p$.
 \end{instructions}
 
 
