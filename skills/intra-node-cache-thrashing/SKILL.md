@@ -92,8 +92,26 @@ Double-check a positive result if several caches of the same level exist (two
 sockets, efficiency core clusters): rerun with the same `p` and
 `OMP_PROC_BIND=spread`. If the misses drop, the threads competed for capacity.
 
-List every examined routine with `M(1)`, `M(p)`, the ratio, the cache level, the
-tool and the thread counts. Then state the conclusion. If refuted: "As the
+**Always create a comparison table** per examined routine (and cache level),
+also if the hypothesis is refuted. One row per variant: every thread count, and
+every pinning variant such as `close` vs `spread` if you ran it. Columns:
+
+| Variant | Threads `p` | Pinning | Loads | Cache misses `M(p)` | Miss rate | `M(1)/M(p)` | Bound (%) | Time |
+|---------|-------------|---------|-------|---------------------|-----------|-------------|-----------|------|
+
+- Miss rate = misses / loads, from the same run and level. Likwid: the
+  `L2CACHE` and `L3CACHE` groups report miss ratios; VTune: LLC Miss Count
+  divided by the load count. If the load count is unavailable, write "not
+  measured"; do not estimate it.
+- Bound: VTune's L2/L3/DRAM Bound; with Likwid, "not measured" or the data
+  volume instead.
+- Add further columns if they help (data volume in GB, misses per
+  instruction), but never drop the above. Take every value from one tool; do
+  not mix tools in a table. Note that the miss rate alone is no verdict; the
+  `M(1)/M(p)` column is.
+- Include this table in the chat answer and in the HTML page.
+
+Then state the conclusion. Mention the cache level, tool and thread counts used. If refuted: "As the
 number of cache misses of the expensive routines does not grow with the thread
 count, the hypothesis that cache thrashing explains poor scaling does not hold.
 The reason for poor scaling has to be something else." If supported, name the
