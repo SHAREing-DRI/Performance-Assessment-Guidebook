@@ -1,7 +1,7 @@
 \section{Concurrent memory allocations and frees}
 \label{section:node-level:concurrent-memory-allocation}
 
-\begin{hypothesis}{Cache thrashing}{ \nameref{section:node-level:cache-thrashing} and \nameref{section:node-level:synchronisation} }
+\begin{hypothesis}{Unfortunate constellation of concurrent memory allocations and frees}{ \nameref{section:node-level:cache-thrashing} and \nameref{section:node-level:synchronisation} }
  Multiple threads allocate memory at the same time, which synchronises their operations and leads to cache issues.
 \end{hypothesis}
 
@@ -57,6 +57,28 @@ done
 \end{instructions}
 
 
+\nonindent
+Once the hypothesis hardens, it makes sense to play around with the system stettings (as long as you rely on the default system library glibc):
+
+\begin{instructions}{ System counters }
+ When we set (note the trailing underscores)
+ \begin{verbatim}
+export MALLOC_TRIM_THRESHOLD_=4294967296   # 4 GiB
+export MALLOC_TOP_PAD_=268435456           # 256 MiB
+\end{verbatim}
+
+ \noindent
+ we alter the system behaviour:
+ \texttt{MALLOC\_TRIM\_THRESHOLD\_} controls how much free memory can build up at the top of the heap before glib's \texttt{free()} implementation gives it back to the kernel. 
+ If we set it very high (the default typically starts at 128 KB), it almost never does.
+ The flag \texttt{MALLOC\_TOP\_PAD\_} controls how much extra to request each time the heap grows. 
+ If we set it to 256 MiB (or even higher), it in big steps and therefore rarely.
+ 
+ Both settings increase the memory footprint of your application but lead to fewer memory re-allocations.
+ They can likely not eliminate penalties arising from concurrent memory requests, but they at least mitigate other effects.
+ So they are rather an indicator that we suffer from concurrent memory allocations than a fix.
+\end{instructions}
+
 
 \subsection{Evaluation}
 
@@ -100,7 +122,25 @@ We apply our 80:20 rule:
 \subsection{Recommendations}
 
 The obvious fix to this flaw is the elimination of the memory allocations. 
-Data held on call stacks for example does not 
+Data held on call stacks for example does not require any dynamic memory management.
+
+
+An alternative to the elimination is the use of a better memory allocator. 
+By default, most systems use glibc, which is known to have issues with concurrent request on architectures with many cores. 
+If your system provides alternative libraries, it makes sense to preload them and give a try.
+\texttt{jemalloc} and \texttt{tcmalloc} are examples of libraries which tend to better under multicore stress.
+
+
+
+Finally, there's the option of std::pmr if you use C++. 
+It is also known as \texttt{pmr-sync}.
+
+%- Test override: MemoryManagerPMR1.cpp (pmr-sync) and MemoryManagerPMR2.cpp (pmr-tls) in /cosma/apps/dp004/frmh84/tmp/sbh-mlir-perf-p4/pmr/. Each is a copy of
+%  src/tarch/memory/MemoryManager.cpp with grabPage() and returnPage() replaced. They use a global std::pmr::synchronized_pool_resource (pmr-sync) or a per-thread
+%  unsynchronized_pool_resource (pmr-tls).
+%- How I used it: I compiled it into each generated application and listed it first in GENERATED_CXX_SOURCES in the generated Makefile. The linker then takes it instead of the MemoryManager
+
+
 
 
 

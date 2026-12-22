@@ -50,6 +50,24 @@ done
 - A phase of interest cannot be selected with `strace -c`; subtracting the short
   run removes the start-up only if both runs share it.
 
+## Control experiment (glibc only)
+
+Once the hypothesis hardens, offer to rerun with a changed glibc behaviour (the
+code stays as it is). Note the trailing underscores:
+
+```bash
+export MALLOC_TRIM_THRESHOLD_=4294967296   # 4 GiB: hardly give memory back
+export MALLOC_TOP_PAD_=268435456           # 256 MiB: grow the heap in big steps
+```
+
+- Always set both. Setting either switches off glibc's dynamic `mmap` threshold;
+  the trim threshold alone can then multiply `mmap` and `munmap` calls.
+- Check first that the application uses the glibc allocator.
+- Compare runtime (untraced) and counts with and without. The memory footprint
+  grows: make sure the node has enough.
+- A clear improvement is a further indicator for the hypothesis, not a fix. No
+  improvement does not refute it, as contention between requests remains.
+
 ## Evaluate and follow up
 
 Subtract the short run from the full one, per call and thread count. Then
@@ -85,3 +103,7 @@ scaling has to be something else." Add that allocations served from the memory
 library's pools are invisible to this test. If supported, say which calls grow.
 `strace -c` does not name the calling routines: offer to find them as a deeper
 dive.
+
+Only if the user asks what to do: eliminate the allocations (e.g. data on the
+call stack), or try another allocator by preloading it (`jemalloc`, `tcmalloc`),
+if the system provides one.
