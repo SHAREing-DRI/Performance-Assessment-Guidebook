@@ -7,7 +7,7 @@ description: Intra-node hypothesis "cache thrashing". Follows redundant work in 
 
 Read `../deep-diving/SKILL.md` (`shareing:deep-diving`) and apply it.
 
-Rationale and examples: guidebook PDF (`../../main.pdf`), Section 9.5 "Cache
+Rationale and examples: guidebook PDF (`../../main.pdf`), Section 9.6 "Cache
 thrashing".
 
 ## Hypothesis
@@ -45,6 +45,13 @@ Show the user the commands and wait. Virtual machines often provide no counters.
 
 Ask the user which tool to use (likwid or VTune).
 
+### Process placement
+
+Independent indicator: compare the scaling with and without
+`OMP_PROC_BIND=close OMP_PLACES=cores`. A qualitatively different scaling
+suggests that caches play an important role. It does not replace the miss
+counts. Apart from this comparison, use the same pinning for all runs.
+
 ### Likwid
 
 Markers give per-routine counts. `MEM` is what misses the last-level cache, `L3`
@@ -61,7 +68,6 @@ done
 ### VTune
 
 ```bash
-export OMP_PROC_BIND=close OMP_PLACES=cores
 for p in 1 2 4 8; do
   OMP_NUM_THREADS=$p vtune -collect memory-access -r ct_p$p ./app
   vtune -report hotspots -r ct_p$p -group-by function -format csv -csv-delimiter comma > ct_p$p.csv
@@ -81,8 +87,8 @@ count; the worst routine decides.
 | `M(1) / M(p)`  | Hypothesis                       | Next |
 |----------------|----------------------------------|------|
 | `>= 0.8`       | refuted for the routine          | † `shareing:intra-node-numa` |
-| `0.6` to `0.8` | supported                        | † `shareing:core` for these routines |
-| `< 0.6`        | strongly supported (severe)      | † `shareing:core` for these routines |
+| `0.6` to `0.8` | supported                        | `shareing:intra-node-memory-allocations` if the routines allocate (see there for its predecessors); † `shareing:core` for these routines |
+| `< 0.6`        | strongly supported (severe)      | as above |
 
 A high miss rate alone proves nothing; only the growth with `p` counts. Do not
 use cachegrind: it runs threads one at a time and does not reproduce competition

@@ -7,7 +7,7 @@ description: Intra-node hypothesis "the cores exhaust the memory bandwidth". Fol
 
 Read `../deep-diving/SKILL.md` (`shareing:deep-diving`) and apply it.
 
-Rationale: guidebook PDF (`../../main.pdf`), Section 9.4 "Memory bandwidth".
+Rationale: guidebook PDF (`../../main.pdf`), Section 9.5 "Memory bandwidth".
 
 ## Hypothesis
 
@@ -31,7 +31,7 @@ cat /proc/sys/kernel/kptr_restrict         # 0 for kernel symbols
 With neither the `vtune` group (sampling driver) nor `perf_event_paranoid` 0, the
 analyses fail. Do not change these settings yourself: they need root and weaken
 the machine's security. Show the user the commands from the footnote in Section
-9.4 and wait. Virtual machines often provide no counters at all.
+9.5 and wait. Virtual machines often provide no counters at all.
 
 ### VTune
 
@@ -40,7 +40,6 @@ runtime, whichever is fewer. Run both analyses for several thread counts with
 pinned threads, including the critical core count:
 
 ```bash
-export OMP_PROC_BIND=close OMP_PLACES=cores
 g=bandwidth-domain,bandwidth-utilization-type,function
 for p in 1 2 4 8; do   # adapt to the machine
   OMP_NUM_THREADS=$p vtune -collect memory-access -r ma_p$p ./app

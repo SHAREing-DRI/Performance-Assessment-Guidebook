@@ -22,7 +22,9 @@ with their choice.
 
 ## Flow chart
 
-Solid edges follow Chapter 9 of the workbook. Dashed edges are proposals.
+Solid edges are the dependencies of Figure 9.1 (Chapter 9), plus start and stop.
+Dashed edges are proposals. A node with several solid incoming edges needs all
+of these predecessors.
 
 ```mermaid
 flowchart TD
@@ -36,37 +38,41 @@ flowchart TD
   SMT["intra-node-tasks-too-small<br/>Tasking overhead dominates"]
   SML["intra-node-loops-too-small<br/>Loop segments are too small"]
   SER["intra-node-task-serialisation<br/>Tasks lock each other out"]
-  SYN["intra-node-synchronisation<br/>Too much synchronisation and lock contention"]
-  NUM["intra-node-numa<br/>Memory accesses cross NUMA domains"]
   RED["intra-node-redundant-work<br/>Administrative work grows with core count"]
+  SYN["intra-node-synchronisation<br/>Too much synchronisation and lock contention"]
   MBW["intra-node-memory-bandwidth<br/>Cores exhaust the memory bandwidth"]
   CTH["intra-node-cache-thrashing<br/>Threads evict each other's data from shared caches"]
+  ALL["intra-node-memory-allocations<br/>Threads allocate and free memory concurrently"]
+  NUM["intra-node-numa<br/>Memory accesses cross NUMA domains"]
+  COR["core<br/>Core and memory access deep dive on the affected routines"]
   STOP["Stop: poor coverage explains the poor scaling"]
 
   S --> COV
   COV -- coverage below 0.6 --> STOP
   COV -- coverage at least 0.6 --> BAL
-  COV -- coverage at least 0.6 --> CON
-  CON -- idle cores, parallel loops --> BAL
-  CON -- idle cores, tasks --> BIG
-  CON -- nested, parallelism does not increase --> HIE
-  CON -- many tasks, low CPU usage --> DEP
-  CON -- concurrency high --> SML
-  CON -- concurrency high --> SMT
-  CON -- concurrency high --> SER
-  BAL -- imbalanced --> BIG
-  SER -.-> SYN
+  BAL -- examined --> RED
   RED --> SYN
-  SYN -.-> NUM
+  RED --> MBW
+  RED --> CTH
+  SYN --> ALL
+  CTH --> ALL
+
+  COV -. coverage at least 0.6 .-> CON
+  CON -. idle cores, parallel loops .-> BAL
+  CON -. idle cores, tasks .-> BIG
+  CON -. nested, parallelism does not increase .-> HIE
+  CON -. many tasks, low CPU usage .-> DEP
+  CON -. concurrency high .-> SML
+  CON -. concurrency high .-> SMT
+  CON -. concurrency high .-> SER
+  BAL -. imbalanced .-> BIG
   BAL -. balanced but still slow .-> NUM
-  BAL -- balanced but still slow --> RED
-  RED -- no redundant work --> MBW
-  RED -- invocations independent of thread count --> MBW
+  SER -.-> SYN
+  SYN -.-> NUM
   MBW -.-> NUM
-  RED -- invocations independent of thread count --> CTH
   MBW -.-> CTH
-  CTH -- thrashing --> COR
-  CTH -.-> NUM
   MBW -. bandwidth exhausted .-> COR
-  RED -- invocations independent of thread count --> COR["core<br/>Core and memory access deep dive on the affected routines"]
+  RED -. invocations independent of thread count .-> COR
+  CTH -. thrashing .-> COR
+  CTH -.-> NUM
 ```

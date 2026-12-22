@@ -45,7 +45,6 @@ Two steps: time first; count invocations only for the routines that cause issues
   complexity is independent of `p`.
 
 ```bash
-export OMP_PROC_BIND=close OMP_PLACES=cores
 for p in 1 2 4 8; do   # adapt to the machine
   OMP_NUM_THREADS=$p vtune -collect hotspots -knob sampling-mode=hw -r r_p$p ./app
   vtune -report hotspots -r r_p$p -group-by function -format csv -csv-delimiter comma > p$p.csv

@@ -7,7 +7,7 @@ description: Intra-node hypothesis "synchronisation and lock contention". Follow
 
 Read `../deep-diving/SKILL.md` (`shareing:deep-diving`) and apply it.
 
-Rationale: guidebook PDF (`../../main.pdf`), Section 9.6 "Synchronisation and
+Rationale: guidebook PDF (`../../main.pdf`), Section 9.4 "Synchronisation and
 lock contention".
 
 ## Hypothesis
@@ -27,10 +27,10 @@ false sharing (`shareing:intra-node-cache-thrashing`).
 ## Measure
 
 Restrict the measurement to the phase of interest and the critical core count.
-Take a serial run (`p = 1`) as baseline: nobody competes for a lock there.
+Take a serial run (`p = 1`) as baseline: nobody competes for a lock there. Use
+the same thread pinning for all runs.
 
 ```bash
-export OMP_PROC_BIND=close OMP_PLACES=cores
 # keep OMP_WAIT_POLICY identical for all runs
 for p in 1 $P; do   # $P: critical core count; add more counts if affordable
   OMP_NUM_THREADS=$p vtune -collect threading -r th_p$p ./app
@@ -43,6 +43,18 @@ GUI: Threading analysis under "Parallelism". Column names vary between VTune
 versions. Read from the summary: wall time, Effective Time, Spin Time, Overhead
 Time and the Top Waiting Objects. Threads that sleep appear as wait time, not
 spin time: add both and never change `OMP_WAIT_POLICY` between runs.
+
+### Voluntary context switches
+
+A cheap indicator that threads block each other (sysstat):
+
+```bash
+OMP_NUM_THREADS=$p pidstat -w -t 1 -e ./app   # or attach: -p <PID> 1
+```
+
+`cswch/s` is the voluntary rate per thread; compare thread counts. It does not
+say what a thread waits for, spinning does not show up, and runs below one second
+yield no sample. It does not replace `E_sync`.
 
 ### Evidence in the profile
 
@@ -73,8 +85,8 @@ All times summed over threads, for the phase of interest.
 | Result                    | Traffic light | Hypothesis         | Next |
 |---------------------------|---------------|--------------------|------|
 | `E_sync >= 0.8`           | green         | refuted            | † `shareing:intra-node-numa`; other open nodes of the graph |
-| `0.6 <= E_sync < 0.8`     | yellow        | supported, likely not the only cause | name the objects and routines; other open nodes |
-| `E_sync < 0.6`            | red           | strongly supported | name the objects and routines |
+| `0.6 <= E_sync < 0.8`     | yellow        | supported, likely not the only cause | name the objects and routines; `shareing:intra-node-memory-allocations` (see there for its predecessors); other open nodes |
+| `E_sync < 0.6`            | red           | strongly supported | as above |
 
 A high `W_sync` already at few threads hints at long critical sections; one that
 only explodes at many threads hints at a lock entered very often. A single
