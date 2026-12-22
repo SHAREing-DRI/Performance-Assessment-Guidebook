@@ -202,7 +202,7 @@ for (int i=0; i<N; i++) residual += r[i]*r[i];
     The memory allocator and the I/O library take locks internally, which are invisible in the source code.
     Pre-allocate per-thread buffers, or use a scalable allocator.
   \item Prefer read-write locks if the protected data are mostly read.
-  \item Check for false sharing if atomics or per-thread counters remain slow: if variables of different threads share a cache line, the cache line bounces between the cores, which looks similar to lock contention but is a memory effect (Section~\ref{section:node-level:cache-trashing}).
+  \item Check for false sharing if atomics or per-thread counters remain slow: if variables of different threads share a cache line, the cache line bounces between the cores, which looks similar to lock contention but is a memory effect (Section~\ref{section:node-level:cache-thrashing}).
 \end{itemize}
 
 

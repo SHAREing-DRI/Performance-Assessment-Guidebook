@@ -1,5 +1,5 @@
 \section{Cache thrashing}
-\label{section:node-level:cache-trashing}
+\label{section:node-level:cache-thrashing}
 
 \begin{hypothesis}{Cache thrashing}{ \nameref{section:node-level:increasing-workload} }
  As many cores access memory, cache lines are evicted all the time which are still in use.
@@ -75,7 +75,7 @@ done
   
   
   Anyway, we have to be very careful: 
-  If \likwid{} reports cache trashing globally, it needs some thought if this also applies for the individual routines of interest.
+  If \likwid{} reports cache thrashing globally, it needs some thought if this also applies for the individual routines of interest.
 \end{instructions}
 
 
@@ -98,14 +98,14 @@ done
 
 \begin{instructions}{ \openmp }
   An indicator that caches play an important role is independently present if the process placement plays a major role.
-  If the environment variables 
+  If setting the environment variables
   
   \begin{verbatim}
 	export OMP_PROC_BIND=close OMP_PLACES=cores
   \end{verbatim}
   
   \noindent
-  significantly, i.e.~qualitatively alter the scaling, then cache trashing might severely affect a code. 
+  significantly, i.e.~qualitatively alters the scaling, then cache thrashing might severely affect a code. 
 \end{instructions}
 
 
@@ -158,13 +158,13 @@ If the misses drop, the threads have indeed been competing for cache capacity.
  Frequent memory allocations (with memory pooling) run risk that threads pass memory regions between each other
  even though there are no real logical dependencies. 
  Therefore, it is important that we check for synchronisation issues (Section~\ref{section:node-level:synchronisation}) first
- before we draw a conclusion if there is a sign of cache trashing (and there are allocations in the functions of interest).
+ before we draw a conclusion if there is a sign of cache thrashing (and there are allocations in the functions of interest).
 \end{flaw}
 	
 
 \subsection{Recommendations}
 
-Dive deeper into the reason behind the cache trashing.
+Dive deeper into the reason behind the cache thrashing.
 If it pops up in combination with synchronisation (Section~\ref{section:node-level:synchronisation}), then it makese sense to suspect memory allocations and frees as the origin of all pain (Section~\ref{section:node-level:concurrent-memory-allocation}).
 
 

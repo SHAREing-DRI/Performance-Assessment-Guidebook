@@ -1,7 +1,7 @@
 \section{Concurrent memory allocations and frees}
 \label{section:node-level:concurrent-memory-allocation}
 
-\begin{hypothesis}{Cache thrashing}{ \nameref{section:node-level:cache-trashing} and \nameref{section:node-level:synchronisation} }
+\begin{hypothesis}{Cache thrashing}{ \nameref{section:node-level:cache-thrashing} and \nameref{section:node-level:synchronisation} }
  Multiple threads allocate memory at the same time, which synchronises their operations and leads to cache issues.
 \end{hypothesis}
 
@@ -99,6 +99,8 @@ We apply our 80:20 rule:
 
 \subsection{Recommendations}
 
+The obvious fix to this flaw is the elimination of the memory allocations. 
+Data held on call stacks for example does not 
 
 
 
