@@ -1,7 +1,7 @@
 \section{Cache thrashing}
 \label{section:node-level:cache-trashing}
 
-\begin{hypothesis}{Cache thrashing}{ \nameref{section:node-level:synchronisation} and \nameref{section:node-level:increasing-workload} }
+\begin{hypothesis}{Cache thrashing}{ \nameref{section:node-level:increasing-workload} }
  As many cores access memory, cache lines are evicted all the time which are still in use.
  The code becomes victim of conflict and capacity misses.
 \end{hypothesis}
@@ -82,7 +82,6 @@ done
 \begin{instructions}{\vtune}
   The \emph{Memory Access} analysis (Section~\ref{section:node-level:memory-bandwidth} shows where to select it, and which permissions it needs) reports the \emph{LLC Miss Count} per function, as well as how much each function is slowed down by the individual levels of the memory hierarchy (\emph{L2 Bound}, \emph{L3 Bound}, \emph{DRAM Bound}):
   \begin{verbatim}
-export OMP_PROC_BIND=close OMP_PLACES=cores
 for p in 1 2 4 8 16 32; do
   OMP_NUM_THREADS=$p vtune -collect memory-access \
     -r ct_p$p ./app
@@ -94,6 +93,19 @@ done
   \noindent
   The \emph{LLC Miss Count} only counts load instructions which miss.
   Data which the hardware prefetcher has brought in before the load asks for them do not show up, so cross-check the trend with a data volume if in doubt.
+\end{instructions}
+
+
+\begin{instructions}{ \openmp }
+  An indicator that caches play an important role is independently present if the process placement plays a major role.
+  If the environment variables 
+  
+  \begin{verbatim}
+	export OMP_PROC_BIND=close OMP_PLACES=cores
+  \end{verbatim}
+  
+  \noindent
+  significantly, i.e.~qualitatively alter the scaling, then cache trashing might severely affect a code. 
 \end{instructions}
 
 

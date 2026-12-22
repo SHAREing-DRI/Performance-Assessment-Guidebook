@@ -65,7 +65,6 @@ and then we relate the outcome to the bandwidth that could be obtained on the sy
   }.
   On the command line, run the two analyses for several thread counts:
   \begin{verbatim}
-export OMP_PROC_BIND=close OMP_PLACES=cores
 for p in 1 2 4 8 16 32; do
   OMP_NUM_THREADS=$p vtune -collect memory-access \
     -r ma_p$p ./app

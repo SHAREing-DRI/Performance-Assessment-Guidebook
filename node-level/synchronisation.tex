@@ -55,7 +55,6 @@ The effective time is low compared to $p \cdot t_{\text{wall}}$, there is a huge
 In \vtune, too many synchronisation statements materialise in a high spin time as compared to the effective time.
 Use the \emph{Threading} analysis (in the GUI under \emph{Parallelism}) for the runs with $p=1$ and with $p$ threads:
 \begin{verbatim}
-export OMP_PROC_BIND=close OMP_PLACES=cores
 for p in 1 $P; do
   OMP_NUM_THREADS=$p vtune -collect threading -r th_p$p ./app
   vtune -report summary -r th_p$p > th_p$p.txt
