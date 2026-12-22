@@ -10,7 +10,7 @@
 If we keep the problem size fixed, a routine works on the same data no matter how many threads we use.
 If it reuses these data while they are still in the cache, it should therefore suffer from about the same total number of cache misses for any thread count.
 With thrashing, this number grows:
-More threads hold more data at the same time, such that the share of a shared cache (Section~\ref{section:node-level:shared-caches}) per thread shrinks (capacity misses), and more addresses compete for the same cache sets (conflict misses).
+More threads hold more data at the same time, such that the share of a shared cache per thread shrinks (capacity misses), and more addresses compete for the same cache sets (conflict misses).
 
 Only data which would otherwise still be in the cache can be thrashed out of it.
 A routine which touches its data for the first time (cold misses, if the hardware prefetcher does not hide them), or which streams through data exactly once, has to go to the main memory anyway.
@@ -152,37 +152,8 @@ If the misses drop, the threads have indeed been competing for cache capacity.
 
 \subsection{Recommendations}
 
-\begin{wip}
-If a routine thrashes the cache, it is important to find the cause for this behaviour. 
-Most of the time 
-
-Supported (whole process, \likwid{}, 15 Dec 2026): the DRAM data volume of the timed phase grows from 94.9 to 177.3~GB ($p=1 \to 8$), i.e.~$M(1)/M(8)=0.54$; the L2$\to$L3 load volume grows from 189 to 305~GB.
-This is not attributed to a routine yet, and the spread-pinning double-check has not been done.
-
-Possible causes are cache contention, cache coherence overhead, and NUMA (Non-Uniform Memory Access) effects.
-
-\begin{itemize}
-  \item \emph{Shared L3 cache contention:} the L3 cache is typically shared across all cores on a socket. Adding threads increases the aggregate working set size, causing threads to evict each other's data. This forces more frequent fetches from main memory into L3, and subsequently from L3 into the private L2 caches.
-  \item \emph{False sharing:} when multiple threads modify independent variables that reside on the same 64-byte cache line, the cache coherence protocol (e.g.~MESI) invalidates the entire line in the private L1/L2 caches of the other cores. Even though no logical data is shared, the cores must repeatedly re-fetch the invalidated line from L3 or memory.
-  \item \emph{True sharing} (also called coherence miss or cache-to-cache transfer): a thread reads or writes lines that another core last modified, so the line has to be fetched from that core's cache.
-    In true sharing the threads really use the same data, one after the other; in false sharing they use different data that sits on the same line.
-  \item \emph{Migratory sharing:} data is used by one thread, then by another, then by a third. If lines go back and forth between two cores, this is called cache-line ping-pong. There is no evidence of ping-pong so far, only of pages changing hands.
-  \item \emph{VTune's name:} Intel counts the case where the line is found modified in another core's cache as a ``contested access'' (the \texttt{XSNP\_HITM} event). That is the metric proposed for checking.
-  \item \emph{Loss of cache affinity:} the data is no longer warm in the cache of the core that now needs it.
-\end{itemize}
-
-Migratory sharing is the mechanism that seems to fit best.
-It has not been confirmed, because the snoop counters could not be read.
-
-\begin{itemize}
-  \item reduce the amount of data which each thread has to keep in the cache, for example through tiling (cache blocking), and choose the tile size relative to the share of the shared cache which a single thread has at the critical thread count.
-    Such a step would subsequently require a dive deeper into a single-core analysis of the affected routines (Chapter~\ref{chapter:core analysis});
-  \item check for arrays or slices of arrays which lie a multiple of the cache way size apart, as they compete for the same cache sets; padding or a different data layout can resolve such conflicts.
-    It might also make sense to study first-touch semantics to ensure that pages are tied to the right threads;
-  \item avoid that many cache-hungry tasks run at the same time, i.e.~mix them with tasks which do not rely on the cache;
-  \item alter the pinning of threads to cores, for example by setting \texttt{OMP\_PROC\_BIND=spread}.
-\end{itemize}
-\end{wip}
+Dive deeper into the reason behind the cache trashing.
+If it pops up in combination with synchronisation (Section~\ref{section:node-level:synchronisation}), then it makese sense to suspect memory allocations and frees as the origin of all pain (Section~\ref{section:node-level:concurrent-memory-allocation}).
 
 
 \paragraph*{How it works}
