@@ -134,11 +134,8 @@ If your system provides alternative libraries, it makes sense to preload them an
 
 Finally, there's the option of std::pmr if you use C++. 
 It is also known as \texttt{pmr-sync}.
-
-%- Test override: MemoryManagerPMR1.cpp (pmr-sync) and MemoryManagerPMR2.cpp (pmr-tls) in /cosma/apps/dp004/frmh84/tmp/sbh-mlir-perf-p4/pmr/. Each is a copy of
-%  src/tarch/memory/MemoryManager.cpp with grabPage() and returnPage() replaced. They use a global std::pmr::synchronized_pool_resource (pmr-sync) or a per-thread
-%  unsynchronized_pool_resource (pmr-tls).
-%- How I used it: I compiled it into each generated application and listed it first in GENERATED_CXX_SOURCES in the generated Makefile. The linker then takes it instead of the MemoryManager
+The two allocators \texttt{std::pmr::synchronized\_pool\_resource} and \texttt{std::pmr::unsynchronized\_pool\_resource} work global or thread-local, respectively,
+and can exactly offer proper data recycling without the system overhead.
 
 
 
