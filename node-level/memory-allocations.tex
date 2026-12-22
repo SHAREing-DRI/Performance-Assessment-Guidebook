@@ -25,163 +25,39 @@ The memory allocation and freeing per se is correct, but the interplay of the in
 
 \subsection{Data collection}
 
-Again, we first pick the routines of interest, i.e.~the top 10 routines or every routine which consumes more than 1\% of the runtime---whichever yields fewer routines.
-Among these, only the routines which spend a relevant share of their time waiting for data from the caches or the main memory matter.
-For them, we count the cache misses, or the data volume moved into a cache level, for various thread counts,
-and we sum up these counts over all threads.
-The problem size and the thread pinning have to remain the same for all measurements.
+The hypothesis is not that easy to validate, as the flaw manifests in a combination of various things.
+In many cases, the effect can be explained through a combination of data points gathered for previous hypotheses.
 
 
-\begin{instructions}{\likwid}
-  The group \texttt{MEM} measures the data volume moved from and to the main memory, i.e.~what misses in the shared last-level cache.
-  The group \texttt{L3} measures the data volume moved between L2 and L3, i.e.~what misses in L2, which is private to some cores and shared by others.
-  \begin{verbatim}
-for p in 1 2 4 8 16 32; do
-  export OMP_NUM_THREADS=$p
-  likwid-perfctr -C 0-$((p-1)) -g MEM -m -o mem_p$p.csv ./app
-  likwid-perfctr -C 0-$((p-1)) -g L3  -m -o l3_p$p.csv ./app
-done
-  \end{verbatim}
+\begin{instructions}{ System counters }
+  There are five key counters that are worth tracking:
+  \begin{itemize}
+	\item mmap @todo explain
+	\item munmap @todo explain
+	\item brk @todo explain
+	\item mprotect @todo explain
+	\item futex @todo explain
+  \end{itemize}
   
   \noindent
-  In principle, one could try to use the marker API to obtain these data for individual routines
-  (due to the \texttt{-m} argument this feature is enabled).
-  In practice, the markers often cannot track individual routines, as they would pop up within individual
-  parallel sections at runtime. 
-  In this case, the only thing we can do is to take global Likwid data and assume that it breaks down on the individual routines
-  in line with the relative total runtime.
-  
-  
-  Anyway, we have to be very careful: 
-  If \likwid{} reports cache trashing globally, it needs some thought if this also applies for the individual routines of interest.
+  If all explode as we increase the thread count, then the indicators are pretty solid.  
 \end{instructions}
 
-
-\begin{instructions}{\vtune}
-  The \emph{Memory Access} analysis (Section~\ref{section:node-level:memory-bandwidth} shows where to select it, and which permissions it needs) reports the \emph{LLC Miss Count} per function, as well as how much each function is slowed down by the individual levels of the memory hierarchy (\emph{L2 Bound}, \emph{L3 Bound}, \emph{DRAM Bound}):
-  \begin{verbatim}
-export OMP_PROC_BIND=close OMP_PLACES=cores
-for p in 1 2 4 8 16 32; do
-  OMP_NUM_THREADS=$p vtune -collect memory-access \
-    -r ct_p$p ./app
-  vtune -report hotspots -r ct_p$p -group-by function \
-    -format csv -csv-delimiter comma > ct_p$p.csv
-done
-  \end{verbatim}
-
-  \noindent
-  The \emph{LLC Miss Count} only counts load instructions which miss.
-  Data which the hardware prefetcher has brought in before the load asks for them do not show up, so cross-check the trend with a data volume if in doubt.
-\end{instructions}
-
-
-\begin{instructions}{sysstat}
-  A \emph{voluntary context switch} happens when a thread gives up its core on its own, as it cannot continue before something else has happened.
-  It results from blocking operations: waiting for a lock which another thread holds (such as a lock within the memory library or, within the kernel, the one protecting the address space during \texttt{mmap}, \texttt{munmap} and page faults), waiting for I/O, or going to sleep.
-  An involuntary context switch, in contrast, is enforced by the operating system, for example because the thread's time slice has expired.
-
-  \smallskip
-  \noindent
-  The tool \texttt{pidstat} of the sysstat package reports both types for each thread:
-  \begin{verbatim}
-export OMP_NUM_THREADS=8
-pidstat -w -t 1 -e ./app    # start the application
-pidstat -w -t -p <PID> 1    # or attach to a running one
-  \end{verbatim}
-
-  \noindent
-  The column \texttt{cswch/s} holds the voluntary and \texttt{nvcswch/s} the involuntary context switches per second, here sampled every second.
-  A voluntary rate which grows with the thread count indicates that the threads increasingly block each other.
-  It does not tell us what they are waiting for, and waits in which a thread spins do not show up.
-\end{instructions}
-
-
-\noindent
-As an example, we take a loop over 64 blocks of 4~MByte each, where each thread sweeps 40 times over one block before it picks up the next one.
-On an eight-core chip with 16~MByte of shared L3 cache, \vtune{} reports the following numbers for this routine, while the number of loads remains at about $1.7 \cdot 10^9$:
-
-\begin{center}
- \begin{tabular}{lrrrr}
-  \hline
-  Threads $p$                & 1    & 2    & 4    & 8    \\
-  \hline
-  LLC misses ($\cdot 10^6$)  & 16   & 22   & 138  & 418  \\
-  \emph{DRAM Bound} (\%)     & 14   & 25   & 57   & 82   \\
-  \hline
- \end{tabular}
-\end{center}
-
-\noindent
-From four threads on, the blocks which are worked on at the same time no longer fit into the L3 cache.
 
 
 \subsection{Evaluation}
 
-Let $M^{F_i}(p)$ be the total number of misses (or the total data volume) of routine $F_i$ on $p$ threads, summed over all threads, for the cache level under consideration.
-Without thrashing, $M^{F_i}(p) \approx M^{F_i}(1)$.
-We compare the serial run with the run on the critical thread count $p$, and apply our 80:20 rule:
-
-
-\begin{enumerate}
-  \item[\trafficlight{green}] $M^{F_i}(1) / M^{F_i}(p) \geq 0.8$ suggests that the hypothesis is wrong for $F_i$.
-  \item[\trafficlight{yellow}] For $0.6 \leq M^{F_i}(1) / M^{F_i}(p) < 0.8$, routine $F_i$ loses data from the cache which it would otherwise reuse.
-  \item[\trafficlight{red}] A value of $M^{F_i}(1) / M^{F_i}(p) < 0.6$ indicates that $F_i$ is severely thrashing the cache.
-\end{enumerate}
+@todo derive a metric with 80% vs 60% and the trafic light system we had in previous sections
 
 
 \begin{flaw}
-  A high miss rate alone does not show that a code suffers from cache thrashing.
-  It is the growth of the number of misses with the thread count which does.
-\end{flaw}
-
-
-\noindent
-If the machine has several shared caches of the same level, for example the L3 caches of two sockets or the L2 caches of the efficiency core clusters, we can double-check a positive result:
-Run again with the same thread count, but spread the threads over more of these caches (\texttt{OMP\_PROC\_BIND=spread}).
-If the misses drop, the threads have indeed been competing for cache capacity.
-
-
-\begin{flaw}
- Frequent memory allocations (with memory pooling) run risk that threads pass memory regions between each other
- even though there are no real logical dependencies. 
- Therefore, it is important that we check for synchronisation issues (Section~\ref{section:node-level:synchronisation}) first
- before we draw a conclusion if there is a sign of cache trashing (and there are allocations in the functions of interest).
+ Track the different metrics right from the start and draw a conclusion.
 \end{flaw}
 	
 
 \subsection{Recommendations}
 
-\begin{wip}
-If a routine thrashes the cache, it is important to find the cause for this behaviour. 
-Most of the time 
 
-Supported (whole process, \likwid{}, 15 Dec 2026): the DRAM data volume of the timed phase grows from 94.9 to 177.3~GB ($p=1 \to 8$), i.e.~$M(1)/M(8)=0.54$; the L2$\to$L3 load volume grows from 189 to 305~GB.
-This is not attributed to a routine yet, and the spread-pinning double-check has not been done.
-
-Possible causes are cache contention, cache coherence overhead, and NUMA (Non-Uniform Memory Access) effects.
-
-\begin{itemize}
-  \item \emph{Shared L3 cache contention:} the L3 cache is typically shared across all cores on a socket. Adding threads increases the aggregate working set size, causing threads to evict each other's data. This forces more frequent fetches from main memory into L3, and subsequently from L3 into the private L2 caches.
-  \item \emph{False sharing:} when multiple threads modify independent variables that reside on the same 64-byte cache line, the cache coherence protocol (e.g.~MESI) invalidates the entire line in the private L1/L2 caches of the other cores. Even though no logical data is shared, the cores must repeatedly re-fetch the invalidated line from L3 or memory.
-  \item \emph{True sharing} (also called coherence miss or cache-to-cache transfer): a thread reads or writes lines that another core last modified, so the line has to be fetched from that core's cache.
-    In true sharing the threads really use the same data, one after the other; in false sharing they use different data that sits on the same line.
-  \item \emph{Migratory sharing:} data is used by one thread, then by another, then by a third. If lines go back and forth between two cores, this is called cache-line ping-pong. There is no evidence of ping-pong so far, only of pages changing hands.
-  \item \emph{VTune's name:} Intel counts the case where the line is found modified in another core's cache as a ``contested access'' (the \texttt{XSNP\_HITM} event). That is the metric proposed for checking.
-  \item \emph{Loss of cache affinity:} the data is no longer warm in the cache of the core that now needs it.
-\end{itemize}
-
-Migratory sharing is the mechanism that seems to fit best.
-It has not been confirmed, because the snoop counters could not be read.
-
-\begin{itemize}
-  \item reduce the amount of data which each thread has to keep in the cache, for example through tiling (cache blocking), and choose the tile size relative to the share of the shared cache which a single thread has at the critical thread count.
-    Such a step would subsequently require a dive deeper into a single-core analysis of the affected routines (Chapter~\ref{chapter:core analysis});
-  \item check for arrays or slices of arrays which lie a multiple of the cache way size apart, as they compete for the same cache sets; padding or a different data layout can resolve such conflicts.
-    It might also make sense to study first-touch semantics to ensure that pages are tied to the right threads;
-  \item avoid that many cache-hungry tasks run at the same time, i.e.~mix them with tasks which do not rely on the cache;
-  \item alter the pinning of threads to cores, for example by setting \texttt{OMP\_PROC\_BIND=spread}.
-\end{itemize}
-\end{wip}
 
 
 \paragraph*{How it works}

@@ -97,9 +97,31 @@ Excessive synchronisation therefore shows up in the profile as follows:
 
 \noindent
 The function names depend on the compiler and the runtime version.
-For code which uses \texttt{pthread\_mutex\_lock} or \texttt{std::mutex} instead, search for \texttt{pthread\_mutex\_lock}, \texttt{\_\_lll\_lock\_wait} and \texttt{futex} calls.
+For code which uses \texttt{pthread\_mutex\_lock} or \texttt{std::mutex} instead, search for \linebreak \texttt{pthread\_mutex\_lock}, \texttt{\_\_lll\_lock\_wait} and \texttt{futex} calls.
 Mind that the mere presence of \texttt{\_\_kmpc\_set\_lock} in the profile is no evidence: every lock call costs a little, even if it is never contended.
 What counts as evidence is its share of the aggregated thread time (the metric $W_{\text{sync}}$ below) and the growth of this share with $p$.
+\end{instructions}
+
+
+\begin{instructions}{sysstat}
+  A \emph{voluntary context switch} happens when a thread gives up its core on its own, as it cannot continue before something else has happened.
+  It results from blocking operations: waiting for a lock which another thread holds (such as a lock within the memory library or, within the kernel, the one protecting the address space during \texttt{mmap}, \texttt{munmap} and page faults), waiting for I/O, or going to sleep.
+  It hence is a good indicator for synchronisation.
+  \footnote{An involuntary context switch is enforced by the operating system, for example because the thread's time slice has expired. This is not typical for HPC systems.}
+
+  \smallskip
+  \noindent
+  The tool \texttt{pidstat} of the sysstat package reports both types for each thread:
+  \begin{verbatim}
+export OMP_NUM_THREADS=8
+pidstat -w -t 1 -e ./app    # start the application
+pidstat -w -t -p <PID> 1    # or attach to a running one
+  \end{verbatim}
+
+  \noindent
+  The column \texttt{cswch/s} holds the voluntary and \texttt{nvcswch/s} the involuntary context switches per second, here sampled every second.
+  A voluntary rate which grows with the thread count indicates that the threads increasingly block each other.
+  It does not tell us what they are waiting for, and waits in which a thread spins do not show up.
 \end{instructions}
 
 
