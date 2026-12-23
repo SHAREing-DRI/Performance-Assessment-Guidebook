@@ -1,0 +1,154 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="560" viewBox="0 0 760 560" font-family="Noto Sans, DejaVu Sans, sans-serif">
+<text x="380.0" y="22" font-size="16" text-anchor="middle" fill="#000000" font-weight="bold">8 Performance cores (P-cores): each has its own L2</text>
+<rect x="16" y="34" width="84" height="50" rx="8" fill="#8ecae6" stroke="#222222" stroke-width="1.8"/>
+<text x="58" y="64" font-size="17" text-anchor="middle" fill="#000000" font-weight="bold">P0</text>
+<rect x="24" y="90" width="68" height="22" rx="4" fill="#f1f1f1" stroke="#222222" stroke-width="1.8"/>
+<text x="58" y="106" font-size="12" text-anchor="middle" fill="#000000">L1</text>
+<rect x="16" y="120" width="84" height="44" rx="8" fill="#ffd166" stroke="#222222" stroke-width="1.8"/>
+<text x="58" y="140" font-size="14" text-anchor="middle" fill="#000000" font-weight="bold">L2</text>
+<text x="58" y="157" font-size="12" text-anchor="middle" fill="#000000">3 MB</text>
+<line x1="58" y1="164" x2="58" y2="200" stroke="#222222" stroke-width="3"/>
+<rect x="108" y="34" width="84" height="50" rx="8" fill="#8ecae6" stroke="#222222" stroke-width="1.8"/>
+<text x="150" y="64" font-size="17" text-anchor="middle" fill="#000000" font-weight="bold">P1</text>
+<rect x="116" y="90" width="68" height="22" rx="4" fill="#f1f1f1" stroke="#222222" stroke-width="1.8"/>
+<text x="150" y="106" font-size="12" text-anchor="middle" fill="#000000">L1</text>
+<rect x="108" y="120" width="84" height="44" rx="8" fill="#ffd166" stroke="#222222" stroke-width="1.8"/>
+<text x="150" y="140" font-size="14" text-anchor="middle" fill="#000000" font-weight="bold">L2</text>
+<text x="150" y="157" font-size="12" text-anchor="middle" fill="#000000">3 MB</text>
+<line x1="150" y1="164" x2="150" y2="200" stroke="#222222" stroke-width="3"/>
+<rect x="200" y="34" width="84" height="50" rx="8" fill="#8ecae6" stroke="#222222" stroke-width="1.8"/>
+<text x="242" y="64" font-size="17" text-anchor="middle" fill="#000000" font-weight="bold">P2</text>
+<rect x="208" y="90" width="68" height="22" rx="4" fill="#f1f1f1" stroke="#222222" stroke-width="1.8"/>
+<text x="242" y="106" font-size="12" text-anchor="middle" fill="#000000">L1</text>
+<rect x="200" y="120" width="84" height="44" rx="8" fill="#ffd166" stroke="#222222" stroke-width="1.8"/>
+<text x="242" y="140" font-size="14" text-anchor="middle" fill="#000000" font-weight="bold">L2</text>
+<text x="242" y="157" font-size="12" text-anchor="middle" fill="#000000">3 MB</text>
+<line x1="242" y1="164" x2="242" y2="200" stroke="#222222" stroke-width="3"/>
+<rect x="292" y="34" width="84" height="50" rx="8" fill="#8ecae6" stroke="#222222" stroke-width="1.8"/>
+<text x="334" y="64" font-size="17" text-anchor="middle" fill="#000000" font-weight="bold">P3</text>
+<rect x="300" y="90" width="68" height="22" rx="4" fill="#f1f1f1" stroke="#222222" stroke-width="1.8"/>
+<text x="334" y="106" font-size="12" text-anchor="middle" fill="#000000">L1</text>
+<rect x="292" y="120" width="84" height="44" rx="8" fill="#ffd166" stroke="#222222" stroke-width="1.8"/>
+<text x="334" y="140" font-size="14" text-anchor="middle" fill="#000000" font-weight="bold">L2</text>
+<text x="334" y="157" font-size="12" text-anchor="middle" fill="#000000">3 MB</text>
+<line x1="334" y1="164" x2="334" y2="200" stroke="#222222" stroke-width="3"/>
+<rect x="384" y="34" width="84" height="50" rx="8" fill="#8ecae6" stroke="#222222" stroke-width="1.8"/>
+<text x="426" y="64" font-size="17" text-anchor="middle" fill="#000000" font-weight="bold">P4</text>
+<rect x="392" y="90" width="68" height="22" rx="4" fill="#f1f1f1" stroke="#222222" stroke-width="1.8"/>
+<text x="426" y="106" font-size="12" text-anchor="middle" fill="#000000">L1</text>
+<rect x="384" y="120" width="84" height="44" rx="8" fill="#ffd166" stroke="#222222" stroke-width="1.8"/>
+<text x="426" y="140" font-size="14" text-anchor="middle" fill="#000000" font-weight="bold">L2</text>
+<text x="426" y="157" font-size="12" text-anchor="middle" fill="#000000">3 MB</text>
+<line x1="426" y1="164" x2="426" y2="200" stroke="#222222" stroke-width="3"/>
+<rect x="476" y="34" width="84" height="50" rx="8" fill="#8ecae6" stroke="#222222" stroke-width="1.8"/>
+<text x="518" y="64" font-size="17" text-anchor="middle" fill="#000000" font-weight="bold">P5</text>
+<rect x="484" y="90" width="68" height="22" rx="4" fill="#f1f1f1" stroke="#222222" stroke-width="1.8"/>
+<text x="518" y="106" font-size="12" text-anchor="middle" fill="#000000">L1</text>
+<rect x="476" y="120" width="84" height="44" rx="8" fill="#ffd166" stroke="#222222" stroke-width="1.8"/>
+<text x="518" y="140" font-size="14" text-anchor="middle" fill="#000000" font-weight="bold">L2</text>
+<text x="518" y="157" font-size="12" text-anchor="middle" fill="#000000">3 MB</text>
+<line x1="518" y1="164" x2="518" y2="200" stroke="#222222" stroke-width="3"/>
+<rect x="568" y="34" width="84" height="50" rx="8" fill="#8ecae6" stroke="#222222" stroke-width="1.8"/>
+<text x="610" y="64" font-size="17" text-anchor="middle" fill="#000000" font-weight="bold">P6</text>
+<rect x="576" y="90" width="68" height="22" rx="4" fill="#f1f1f1" stroke="#222222" stroke-width="1.8"/>
+<text x="610" y="106" font-size="12" text-anchor="middle" fill="#000000">L1</text>
+<rect x="568" y="120" width="84" height="44" rx="8" fill="#ffd166" stroke="#222222" stroke-width="1.8"/>
+<text x="610" y="140" font-size="14" text-anchor="middle" fill="#000000" font-weight="bold">L2</text>
+<text x="610" y="157" font-size="12" text-anchor="middle" fill="#000000">3 MB</text>
+<line x1="610" y1="164" x2="610" y2="200" stroke="#222222" stroke-width="3"/>
+<rect x="660" y="34" width="84" height="50" rx="8" fill="#8ecae6" stroke="#222222" stroke-width="1.8"/>
+<text x="702" y="64" font-size="17" text-anchor="middle" fill="#000000" font-weight="bold">P7</text>
+<rect x="668" y="90" width="68" height="22" rx="4" fill="#f1f1f1" stroke="#222222" stroke-width="1.8"/>
+<text x="702" y="106" font-size="12" text-anchor="middle" fill="#000000">L1</text>
+<rect x="660" y="120" width="84" height="44" rx="8" fill="#ffd166" stroke="#222222" stroke-width="1.8"/>
+<text x="702" y="140" font-size="14" text-anchor="middle" fill="#000000" font-weight="bold">L2</text>
+<text x="702" y="157" font-size="12" text-anchor="middle" fill="#000000">3 MB</text>
+<line x1="702" y1="164" x2="702" y2="200" stroke="#222222" stroke-width="3"/>
+<rect x="16" y="200" width="728" height="70" rx="8" fill="#f4a261" stroke="#222222" stroke-width="2.5"/>
+<text x="380.0" y="230" font-size="20" text-anchor="middle" fill="#000000" font-weight="bold">L3 cache, 36 MB</text>
+<text x="380.0" y="254" font-size="14" text-anchor="middle" fill="#000000">shared by all 24 cores</text>
+<line x1="102" y1="270" x2="102" y2="306" stroke="#222222" stroke-width="3"/>
+<rect x="16" y="306" width="173" height="58" rx="8" fill="#ffd166" stroke="#222222" stroke-width="1.8"/>
+<text x="102" y="332" font-size="15" text-anchor="middle" fill="#000000" font-weight="bold">L2, 4 MB</text>
+<text x="102" y="352" font-size="12" text-anchor="middle" fill="#000000">shared by 4 cores</text>
+<rect x="18" y="372" width="37" height="22" rx="4" fill="#f1f1f1" stroke="#222222" stroke-width="1.8"/>
+<text x="36" y="388" font-size="11" text-anchor="middle" fill="#000000">L1</text>
+<rect x="16" y="400" width="41" height="50" rx="6" fill="#b7e4a8" stroke="#222222" stroke-width="1.8"/>
+<text x="36" y="430" font-size="13" text-anchor="middle" fill="#000000" font-weight="bold">E0</text>
+<rect x="62" y="372" width="37" height="22" rx="4" fill="#f1f1f1" stroke="#222222" stroke-width="1.8"/>
+<text x="80" y="388" font-size="11" text-anchor="middle" fill="#000000">L1</text>
+<rect x="60" y="400" width="41" height="50" rx="6" fill="#b7e4a8" stroke="#222222" stroke-width="1.8"/>
+<text x="80" y="430" font-size="13" text-anchor="middle" fill="#000000" font-weight="bold">E1</text>
+<rect x="106" y="372" width="37" height="22" rx="4" fill="#f1f1f1" stroke="#222222" stroke-width="1.8"/>
+<text x="124" y="388" font-size="11" text-anchor="middle" fill="#000000">L1</text>
+<rect x="104" y="400" width="41" height="50" rx="6" fill="#b7e4a8" stroke="#222222" stroke-width="1.8"/>
+<text x="124" y="430" font-size="13" text-anchor="middle" fill="#000000" font-weight="bold">E2</text>
+<rect x="150" y="372" width="37" height="22" rx="4" fill="#f1f1f1" stroke="#222222" stroke-width="1.8"/>
+<text x="168" y="388" font-size="11" text-anchor="middle" fill="#000000">L1</text>
+<rect x="148" y="400" width="41" height="50" rx="6" fill="#b7e4a8" stroke="#222222" stroke-width="1.8"/>
+<text x="168" y="430" font-size="13" text-anchor="middle" fill="#000000" font-weight="bold">E3</text>
+<line x1="287" y1="270" x2="287" y2="306" stroke="#222222" stroke-width="3"/>
+<rect x="201" y="306" width="173" height="58" rx="8" fill="#ffd166" stroke="#222222" stroke-width="1.8"/>
+<text x="287" y="332" font-size="15" text-anchor="middle" fill="#000000" font-weight="bold">L2, 4 MB</text>
+<text x="287" y="352" font-size="12" text-anchor="middle" fill="#000000">shared by 4 cores</text>
+<rect x="203" y="372" width="37" height="22" rx="4" fill="#f1f1f1" stroke="#222222" stroke-width="1.8"/>
+<text x="221" y="388" font-size="11" text-anchor="middle" fill="#000000">L1</text>
+<rect x="201" y="400" width="41" height="50" rx="6" fill="#b7e4a8" stroke="#222222" stroke-width="1.8"/>
+<text x="221" y="430" font-size="13" text-anchor="middle" fill="#000000" font-weight="bold">E4</text>
+<rect x="247" y="372" width="37" height="22" rx="4" fill="#f1f1f1" stroke="#222222" stroke-width="1.8"/>
+<text x="265" y="388" font-size="11" text-anchor="middle" fill="#000000">L1</text>
+<rect x="245" y="400" width="41" height="50" rx="6" fill="#b7e4a8" stroke="#222222" stroke-width="1.8"/>
+<text x="265" y="430" font-size="13" text-anchor="middle" fill="#000000" font-weight="bold">E5</text>
+<rect x="291" y="372" width="37" height="22" rx="4" fill="#f1f1f1" stroke="#222222" stroke-width="1.8"/>
+<text x="309" y="388" font-size="11" text-anchor="middle" fill="#000000">L1</text>
+<rect x="289" y="400" width="41" height="50" rx="6" fill="#b7e4a8" stroke="#222222" stroke-width="1.8"/>
+<text x="309" y="430" font-size="13" text-anchor="middle" fill="#000000" font-weight="bold">E6</text>
+<rect x="335" y="372" width="37" height="22" rx="4" fill="#f1f1f1" stroke="#222222" stroke-width="1.8"/>
+<text x="353" y="388" font-size="11" text-anchor="middle" fill="#000000">L1</text>
+<rect x="333" y="400" width="41" height="50" rx="6" fill="#b7e4a8" stroke="#222222" stroke-width="1.8"/>
+<text x="353" y="430" font-size="13" text-anchor="middle" fill="#000000" font-weight="bold">E7</text>
+<line x1="472" y1="270" x2="472" y2="306" stroke="#222222" stroke-width="3"/>
+<rect x="386" y="306" width="173" height="58" rx="8" fill="#ffd166" stroke="#222222" stroke-width="1.8"/>
+<text x="472" y="332" font-size="15" text-anchor="middle" fill="#000000" font-weight="bold">L2, 4 MB</text>
+<text x="472" y="352" font-size="12" text-anchor="middle" fill="#000000">shared by 4 cores</text>
+<rect x="388" y="372" width="37" height="22" rx="4" fill="#f1f1f1" stroke="#222222" stroke-width="1.8"/>
+<text x="406" y="388" font-size="11" text-anchor="middle" fill="#000000">L1</text>
+<rect x="386" y="400" width="41" height="50" rx="6" fill="#b7e4a8" stroke="#222222" stroke-width="1.8"/>
+<text x="406" y="430" font-size="13" text-anchor="middle" fill="#000000" font-weight="bold">E8</text>
+<rect x="432" y="372" width="37" height="22" rx="4" fill="#f1f1f1" stroke="#222222" stroke-width="1.8"/>
+<text x="450" y="388" font-size="11" text-anchor="middle" fill="#000000">L1</text>
+<rect x="430" y="400" width="41" height="50" rx="6" fill="#b7e4a8" stroke="#222222" stroke-width="1.8"/>
+<text x="450" y="430" font-size="13" text-anchor="middle" fill="#000000" font-weight="bold">E9</text>
+<rect x="476" y="372" width="37" height="22" rx="4" fill="#f1f1f1" stroke="#222222" stroke-width="1.8"/>
+<text x="494" y="388" font-size="11" text-anchor="middle" fill="#000000">L1</text>
+<rect x="474" y="400" width="41" height="50" rx="6" fill="#b7e4a8" stroke="#222222" stroke-width="1.8"/>
+<text x="494" y="430" font-size="13" text-anchor="middle" fill="#000000" font-weight="bold">E10</text>
+<rect x="520" y="372" width="37" height="22" rx="4" fill="#f1f1f1" stroke="#222222" stroke-width="1.8"/>
+<text x="538" y="388" font-size="11" text-anchor="middle" fill="#000000">L1</text>
+<rect x="518" y="400" width="41" height="50" rx="6" fill="#b7e4a8" stroke="#222222" stroke-width="1.8"/>
+<text x="538" y="430" font-size="13" text-anchor="middle" fill="#000000" font-weight="bold">E11</text>
+<line x1="657" y1="270" x2="657" y2="306" stroke="#222222" stroke-width="3"/>
+<rect x="571" y="306" width="173" height="58" rx="8" fill="#ffd166" stroke="#222222" stroke-width="1.8"/>
+<text x="657" y="332" font-size="15" text-anchor="middle" fill="#000000" font-weight="bold">L2, 4 MB</text>
+<text x="657" y="352" font-size="12" text-anchor="middle" fill="#000000">shared by 4 cores</text>
+<rect x="573" y="372" width="37" height="22" rx="4" fill="#f1f1f1" stroke="#222222" stroke-width="1.8"/>
+<text x="591" y="388" font-size="11" text-anchor="middle" fill="#000000">L1</text>
+<rect x="571" y="400" width="41" height="50" rx="6" fill="#b7e4a8" stroke="#222222" stroke-width="1.8"/>
+<text x="591" y="430" font-size="13" text-anchor="middle" fill="#000000" font-weight="bold">E12</text>
+<rect x="617" y="372" width="37" height="22" rx="4" fill="#f1f1f1" stroke="#222222" stroke-width="1.8"/>
+<text x="635" y="388" font-size="11" text-anchor="middle" fill="#000000">L1</text>
+<rect x="615" y="400" width="41" height="50" rx="6" fill="#b7e4a8" stroke="#222222" stroke-width="1.8"/>
+<text x="635" y="430" font-size="13" text-anchor="middle" fill="#000000" font-weight="bold">E13</text>
+<rect x="661" y="372" width="37" height="22" rx="4" fill="#f1f1f1" stroke="#222222" stroke-width="1.8"/>
+<text x="679" y="388" font-size="11" text-anchor="middle" fill="#000000">L1</text>
+<rect x="659" y="400" width="41" height="50" rx="6" fill="#b7e4a8" stroke="#222222" stroke-width="1.8"/>
+<text x="679" y="430" font-size="13" text-anchor="middle" fill="#000000" font-weight="bold">E14</text>
+<rect x="705" y="372" width="37" height="22" rx="4" fill="#f1f1f1" stroke="#222222" stroke-width="1.8"/>
+<text x="723" y="388" font-size="11" text-anchor="middle" fill="#000000">L1</text>
+<rect x="703" y="400" width="41" height="50" rx="6" fill="#b7e4a8" stroke="#222222" stroke-width="1.8"/>
+<text x="723" y="430" font-size="13" text-anchor="middle" fill="#000000" font-weight="bold">E15</text>
+<text x="380.0" y="478" font-size="16" text-anchor="middle" fill="#000000" font-weight="bold">16 Efficiency cores (E-cores) in 4 clusters: each cluster shares one L2</text>
+<rect x="200" y="505" width="360" height="44" rx="8" fill="#d9d9d9" stroke="#222222" stroke-width="1.8"/>
+<text x="380.0" y="533" font-size="15" text-anchor="middle" fill="#000000" font-weight="bold">Main memory (DRAM)</text>
+<path d="M 744 235 H 753 V 527 H 560" fill="none" stroke="#222222" stroke-width="3"/>
+</svg>

@@ -1,0 +1,183 @@
+\section{Cache thrashing}
+\label{section:node-level:cache-thrashing}
+
+\begin{hypothesis}{Cache thrashing}{ \nameref{section:node-level:increasing-workload} }
+ As many cores access memory, cache lines are evicted all the time which are still in use.
+ The code becomes victim of conflict and capacity misses.
+\end{hypothesis}
+
+\noindent
+If we keep the problem size fixed, a routine works on the same data no matter how many threads we use.
+If it reuses these data while they are still in the cache, it should therefore suffer from about the same total number of cache misses for any thread count.
+With thrashing, this number grows:
+More threads hold more data at the same time, such that the share of a shared cache per thread shrinks (capacity misses), and more addresses compete for the same cache sets (conflict misses).
+
+Only data which would otherwise still be in the cache can be thrashed out of it.
+A routine which touches its data for the first time (cold misses, if the hardware prefetcher does not hide them), or which streams through data exactly once, has to go to the main memory anyway.
+Its number of misses does not depend on $p$.
+Cache lines which travel between cores as threads write to the same line (true or false sharing) are a different mechanism, too, and are not covered by this hypothesis.
+
+
+The reason for this behaviour is rooted in the dominant chip architecture of systems:
+On current processors, the threads do not each have the whole cache hierarchy to themselves.
+Figure~\ref{figure:node-level:shared-caches} shows this for an Intel Core Ultra~9 285K (Arrow Lake), which combines two types of cores:
+
+\begin{figure}[htb]
+ \begin{center}
+  \includegraphics[width=0.9\textwidth]{node-level/shared-caches.pdf}
+ \end{center}
+  \caption{
+   Logical view of the cache hierarchy of an Intel Core Ultra~9 285K.
+   The positions of the cores on the chip and their numbering by the operating system differ from this sketch.
+   \label{figure:node-level:shared-caches}
+  }
+\end{figure}
+
+\begin{itemize}
+  \item All 24 cores share one L3 cache of 36~MByte.
+  \item Each of the eight performance cores has an L2 cache of 3~MByte for itself.
+  \item The sixteen efficiency cores are grouped into clusters of four, and the four cores of a cluster share one L2 cache of 4~MByte.
+\end{itemize}
+
+\noindent
+A thread therefore has a different amount of cache at its disposal depending on where it runs and on what its neighbours do.
+If four threads occupy one efficiency core cluster, each of them has on average 1~MByte of L2 cache, while a thread on a performance core has 3~MByte.
+Sizes and sharing differ from one processor generation to the next, so check the machine you work on, for example with \texttt{likwid-topology} or \texttt{lstopo}.
+
+
+\subsection{Data collection}
+
+Again, we first pick the routines of interest, i.e.~the top 10 routines or every routine which consumes more than 1\% of the runtime---whichever yields fewer routines.
+Among these, only the routines which spend a relevant share of their time waiting for data from the caches or the main memory matter.
+For them, we count the cache misses, or the data volume moved into a cache level, for various thread counts,
+and we sum up these counts over all threads.
+The problem size and the thread pinning have to remain the same for all measurements.
+
+
+\begin{instructions}{\likwid}
+  The group \texttt{MEM} measures the data volume moved from and to the main memory, i.e.~what misses in the shared last-level cache.
+  The group \texttt{L3} measures the data volume moved between L2 and L3, i.e.~what misses in L2, which is private to some cores and shared by others.
+  \begin{verbatim}
+for p in 1 2 4 8 16 32; do
+  export OMP_NUM_THREADS=$p
+  likwid-perfctr -C 0-$((p-1)) -g MEM -m -o mem_p$p.csv ./app
+  likwid-perfctr -C 0-$((p-1)) -g L3  -m -o l3_p$p.csv ./app
+done
+  \end{verbatim}
+  
+  \noindent
+  In principle, one could try to use the marker API to obtain these data for individual routines
+  (due to the \texttt{-m} argument this feature is enabled).
+  In practice, the markers often cannot track individual routines, as they would pop up within individual
+  parallel sections at runtime. 
+  In this case, the only thing we can do is to take global Likwid data and assume that it breaks down on the individual routines
+  in line with the relative total runtime.
+  
+  
+  Anyway, we have to be very careful: 
+  If \likwid{} reports cache thrashing globally, it needs some thought if this also applies for the individual routines of interest.
+\end{instructions}
+
+
+\begin{instructions}{\vtune}
+  The \emph{Memory Access} analysis (Section~\ref{section:node-level:memory-bandwidth} shows where to select it, and which permissions it needs) reports the \emph{LLC Miss Count} per function, as well as how much each function is slowed down by the individual levels of the memory hierarchy (\emph{L2 Bound}, \emph{L3 Bound}, \emph{DRAM Bound}):
+  \begin{verbatim}
+for p in 1 2 4 8 16 32; do
+  OMP_NUM_THREADS=$p vtune -collect memory-access \
+    -r ct_p$p ./app
+  vtune -report hotspots -r ct_p$p -group-by function \
+    -format csv -csv-delimiter comma > ct_p$p.csv
+done
+  \end{verbatim}
+
+  \noindent
+  The \emph{LLC Miss Count} only counts load instructions which miss.
+  Data which the hardware prefetcher has brought in before the load asks for them do not show up, so cross-check the trend with a data volume if in doubt.
+\end{instructions}
+
+
+\begin{instructions}{ \openmp }
+  An indicator that caches play an important role is independently present if the process placement plays a major role.
+  If setting the environment variables
+  
+  \begin{verbatim}
+	export OMP_PROC_BIND=close OMP_PLACES=cores
+  \end{verbatim}
+  
+  \noindent
+  significantly, i.e.~qualitatively alters the scaling, then cache thrashing might severely affect a code. 
+\end{instructions}
+
+
+\noindent
+As an example, we take a loop over 64 blocks of 4~MByte each, where each thread sweeps 40 times over one block before it picks up the next one.
+On an eight-core chip with 16~MByte of shared L3 cache, \vtune{} reports the following numbers for this routine, while the number of loads remains at about $1.7 \cdot 10^9$:
+
+\begin{center}
+ \begin{tabular}{lrrrr}
+  \hline
+  Threads $p$                & 1    & 2    & 4    & 8    \\
+  \hline
+  LLC misses ($\cdot 10^6$)  & 16   & 22   & 138  & 418  \\
+  \emph{DRAM Bound} (\%)     & 14   & 25   & 57   & 82   \\
+  \hline
+ \end{tabular}
+\end{center}
+
+\noindent
+From four threads on, the blocks which are worked on at the same time no longer fit into the L3 cache.
+
+
+\subsection{Evaluation}
+
+Let $M^{F_i}(p)$ be the total number of misses (or the total data volume) of routine $F_i$ on $p$ threads, summed over all threads, for the cache level under consideration.
+Without thrashing, $M^{F_i}(p) \approx M^{F_i}(1)$.
+We compare the serial run with the run on the critical thread count $p$, and apply our 80:20 rule:
+
+
+\begin{enumerate}
+  \item[\trafficlight{green}] $M^{F_i}(1) / M^{F_i}(p) \geq 0.8$ suggests that the hypothesis is wrong for $F_i$.
+  \item[\trafficlight{yellow}] For $0.6 \leq M^{F_i}(1) / M^{F_i}(p) < 0.8$, routine $F_i$ loses data from the cache which it would otherwise reuse.
+  \item[\trafficlight{red}] A value of $M^{F_i}(1) / M^{F_i}(p) < 0.6$ indicates that $F_i$ is severely thrashing the cache.
+\end{enumerate}
+
+
+\begin{flaw}
+  A high miss rate alone does not show that a code suffers from cache thrashing.
+  It is the growth of the number of misses with the thread count which does.
+\end{flaw}
+
+
+\noindent
+If the machine has several shared caches of the same level, for example the L3 caches of two sockets or the L2 caches of the efficiency core clusters, we can double-check a positive result:
+Run again with the same thread count, but spread the threads over more of these caches (\texttt{OMP\_PROC\_BIND=spread}).
+If the misses drop, the threads have indeed been competing for cache capacity.
+
+
+\begin{flaw}
+ Frequent memory allocations (with memory pooling) run risk that threads pass memory regions between each other
+ even though there are no real logical dependencies. 
+ Therefore, it is important that we check for synchronisation issues (Section~\ref{section:node-level:synchronisation}) first
+ before we draw a conclusion if there is a sign of cache thrashing (and there are allocations in the functions of interest).
+\end{flaw}
+	
+
+\subsection{Recommendations}
+
+Dive deeper into the reason behind the cache thrashing.
+If it pops up in combination with synchronisation (Section~\ref{section:node-level:synchronisation}), then it makese sense to suspect memory allocations and frees as the origin of all pain (Section~\ref{section:node-level:concurrent-memory-allocation}).
+
+
+\paragraph*{How it works}
+
+\begin{itemize}[noitemsep]
+  \item[$\boxplus$] Compare the total number of misses per routine across thread counts for a fixed problem size.
+\end{itemize}
+
+
+\paragraph*{How it does not work}
+
+\begin{itemize}[noitemsep]
+  \item[$\boxminus$] Draw conclusions from a miss rate, or from a single thread count.
+  \item[$\boxminus$] Rely on a cache simulator such as \valgrind's cachegrind, which runs the threads one at a time and hence does not reproduce how they compete for a shared cache.
+\end{itemize}

@@ -1,0 +1,121 @@
+\section{Redundant or increasing workload}
+\label{section:node-level:increasing-workload}
+
+
+\begin{hypothesis}{Redundant administrative work}{ \nameref{section:node-level:balancing} }
+ The (administrative) work on the node increases with the number of threads, eating up all parallelisation gains: 
+ Each task or parallel region, respectively, introduces some overhead which is constant (or worse).
+ As the number of tasks increases, this total overhead increases, too.
+\end{hypothesis}
+
+
+\noindent
+A simple performance model assumes that the runtime $t$ of a code depends on the workload $N$ and the number of threads $p$, 
+and roughly follows the trend $t(p) \propto N/p$.
+If there is a code part whose total effort grows with $p$, this assumption breaks down.
+For example, if every thread has to create some helper (admin) data structures, then globally this effort scales with $p$.
+The code might be well-balanced and even free of synchronisation, but if each thread computes something for a certain start-up time $\hat t$, 
+then the scaling will be naturally constrained even if these $\hat t$ phases are totally independent and running in parallel.
+ 
+
+\subsection{Data collection}
+
+The data collection workflow for this metric is not complicated:
+First, we identify the most expensive routines on a serial run.
+Picking the top 10 is reasonable, or every routine that consumes more than 1\% of the runtime---whichever yields fewer routines.
+Second, we measure for those routines if their total runtime summed over all cores remains roughly the same.
+Third, we pick out those whose total time grows linearly or even superlinearly with $p$.
+
+
+\begin{instructions}{\vtune}
+  Run at least two standard hotspot analyses for two different thread counts.
+  More sample points help.
+  While you collect the data, group by function:
+  \begin{verbatim}
+	for p in 1 2 4 8 16 32; do
+	  OMP_NUM_THREADS=$p vtune -collect hotspots \
+	    -knob sampling-mode=hw -r r_p$p ./app
+	  vtune -report hotspots -r r_p$p -group-by function -format \
+	    csv -csv-delimiter comma > p$p.csv
+	done
+  \end{verbatim}
+  
+  \noindent
+  Hardware event-based sampling (\texttt{sampling-mode=hw}) needs the corresponding drivers or permissions, which are often not available on shared systems or virtual machines.
+  In this case, you might have to use \texttt{-knob sampling-mode=sw}, which has a higher overhead and samples more coarsely.
+  
+  \noindent
+  In the GUI, filter into the phase of interest and study the Bottom-up profile where you switch the Effective Time column into percentage.
+  The relative contribution of the most expensive (scientific) routines becomes lower the higher the thread count.
+  The effect typically becomes more pronounced if you narrow the filter down to one thread.   
+  
+  If you use a script, ensure that it reports the effective time (not the CPU time).
+\end{instructions}
+
+
+\noindent
+Once you have the data and you know which functions cause issues (see discussion below, i.e.~you have to jump forth and back),
+it makes sense to rerun the analysis for these functions.
+This time, count the number of invocations.
+Counting can be done via \texttt{gdb}.
+Most profilers do not track the exact invocation count.
+
+It makes sense to really run the analysis as a two-step workflow, as the counting is time-consuming.
+
+
+
+\subsection{Evaluation}
+ 
+If you observe that the runtime of one of the top ten routines does not reduce with the thread count $p$, we can consider our hypothesis to hold.
+Such an arrangement would materialise in a quasi-sequential program fraction in Amdahl's law, even though the code is not serial but instead replicated.
+The code is parallelised, but its overhead scales with $p_{\text{threads}}$.
+
+
+Create at least two profiles with $p_{\text{threads}}$ and $2p_{\text{threads}}$.
+Fit Amdahl's law \emph{per function} $F_i$, i.e.~calibrate
+$f_{\text{serial}}^{F_i}$ against the measurements.
+We can then apply our 80:20 rule:
+
+
+\begin{enumerate}
+  \item[\trafficlight{green}] $(1-f_{\text{serial}}^{F_i}) \geq 0.8$ suggests that the hypothesis is wrong.
+  \item[\trafficlight{yellow}] For $0.6 \leq (1-f_{\text{serial}}^{F_i}) < 0.8$, routine $F_i$ hosts too much redundant work.
+  \item[\trafficlight{red}] A value of $(1-f_{\text{serial}}^{F_i}) < 0.6$ indicates that the overhead of $F_i$ explodes with more threads.
+\end{enumerate}
+
+
+\begin{assessmentcrime}
+  It is important to find out at this point if a routine's cost increases with $p$ or the routine is actually called more often.
+  From hereon, it is also advisable to focus only on the most critical routines.
+  Otherwise, the assessment falls back to a fundamental crime which tries to look always at all the data at once, without concentrating on what really matters.
+  It then runs risk to lead to premature optimisation.
+\end{assessmentcrime}
+
+
+\subsection{Recommendations}
+ 
+If you suffer from the present flaw, 
+ 
+\begin{itemize}
+   \item remove redundant work. This notably holds if the invocation count increases.
+   \item move some redundant work out of the parallel sections into a separate serial pre-processing step. 
+     While this might introduce a load balancing issue (Section~\ref{section:node-level:balancing}), it might free resources for other computations (if the node is oversubscribed, i.e.~hosts more tasks than it has threads) and hence reduce the time to solution;
+   \item propose to introduce lookup tables to speed up the administrative work;
+   \item dive deeper into a single-core analysis of the repetitive work. This is particular relevant if the invocation count is independent of the thread count and/or the time per invocation increases as the thread count increases..
+   \item study memory access effects (Sections~\ref{section:node-level:memory-bandwidth} and~\ref{section:node-level:cache-thrashing}). This is particular relevant if the invocation count is independent of the thread count and the time per invocation increases as the thread count increases.
+\end{itemize}
+
+ 
+\paragraph*{How it works}
+ 
+\begin{itemize}[noitemsep]
+  \item[$\boxplus$] Validate that the total runtime spent on an expensive routine of the code does not scale with the number of threads employed.
+\end{itemize}
+
+
+\paragraph*{How it does not work}
+ 
+\begin{itemize}[noitemsep]
+  \item[$\boxminus$] Use a node-level profiler such as gprof.
+  \item[$\boxminus$] Take a developer's word for it that a code's complexity does not scale with $p$. That might hold for the algorithm but not for its implementation.
+\end{itemize}

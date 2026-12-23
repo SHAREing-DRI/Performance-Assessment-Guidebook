@@ -1,80 +1,224 @@
-\section{Synchronisation}
+\section{Synchronisation and lock contention}
 \label{section:node-level:synchronisation}
 
-% Parallelisation schemes suffering from too much overhead are often subject of too much synchronisation.
-% Many threads might run in parallel, but if they permanently hit areas protected by semaphores (critical sections in OpenMP), i.e.~if they synchronise each other, the code cannot scale.
-%  
-% 
-% \begin{hypothesis}
-%  There are too many critical sections that cannot be entered by more than one thread, such that the threads tend to synchronise each other.
-% \end{hypothesis}
-% 
-% \marginpar{A lot of fluctuation in the runtime can be a sign of too much sync, as it becomes non-deterministic}
-% 
-% \noindent
-% Depending on the type of synchronisation, it will manifest in different behaviour that we can measure:
-% If locking mechanisms rely on spinning (busy waiting until a lock is released), we should see a high overhead in the underlying threading runtime.
-% If users implement locking themselves by try-locking over and over again until they get a resource, we either see a lot of these 
-% ``try to lock'' calls, or we spend a lot of time in some kind of \texttt{yield} until a thread finally is successful in entering a critical section.
-% 
-% 
-% \paragraph{Data collection}
-% 
-% If our hypothesis holds, then we should see this (partial) synchronisation/serialisation in several metrics:
-% 
-% \begin{itemize}
-%   \item The effective CPU time (in the user code) is low compared to the actual execution time.
-%   \item There is a huge spin time.
-%   \item We see a massive lock contention.
-% \end{itemize}
-% 
-% \noindent
-% 
-% \begin{instructions}{\vtune}
-% In \vtune, too many synchronisation statements materialise in a high spin time as compared to the effective time.  
-% This leads to a low effective CPU utilisation (below is an example with eight cores, where we effectively only use four of them).
-% We also see that this synchronisation is caused by failed locks, which then make the scheduler yield. 
-% 
-% \begin{center}
-%  \includegraphics[width=0.5\textwidth]{node-level/synchronisation-vtune.png}
-% \end{center}
-% 
-% \noindent
-% With Intel Threading Building Blocks (TBB), we can switch to the \emph{Bottom-up} view and narrow down the relevant program phase (Section~\ref{section:tools:localisation}).
-% In the tabs, we might see significant amount of \emph{Lock Contention}.
-% \end{instructions}
-% 
-% 
-% \paragraph{Evaluation}
-% 
-% If the spin time or overhead time in the area of interest exceeds 20\% of the total execution time, i.e.~if the time we actually spend in our code underruns 80\% of the total time, we have a severe synchronisation flaw.
-% 
-% 
-% \paragraph{Optimisation and follow-up steps}
-% 
-% Too much synchronisation requires an in-depth analysis of where these synchronisations come from.
-% If we can remove them, this is the gold solution.
-% If we can not remove them, two standard techniques might be able to speed up the code:
-% 
-% If individual built-in variables are to be kept in-sync, we should switch them all to atomics.
-% Even if sequences of variables are to be synchronised, relying on a sequence of atomics should be significantly faster than protecting the whole block.
-% 
-% In many cases, it should be possible to work with thread-local variables and to reduce/synchronise them at the end of a thread's/task's/section's lifetime.
-% If you reduce the scalar product over a matrix or vector, for example, this reduction can happen per task.
-% It might be convenient to have a big global variable and to accumulate the $L_2$ residual there.
-% However, it is usually way faster if each tasks computes its own residual value first (over a subchunk of the involved vectors or several compute mesh cells or matrix blocks), and then finally reduces these local contributions into a global value.
-%  
-% 
-% 
-% \paragraph*{How it works}
-% 
-% \begin{itemize}[noitemsep]
-%   \item[$\boxplus$] Validate that the administrative (non-science) fraction of the code scales with the scientific core calculations.
-% \end{itemize}
-% 
-% 
-% \paragraph*{How it does not work}
-% 
-% \begin{itemize}[noitemsep]
-%   \item[$\boxminus$] The administrative overhead will always increase relatively, so an increase in itself is not a flaw. An extraordinary increase coupled with limited scalability however is.
-% \end{itemize}
+\begin{hypothesis}{Synchronisation and lock contention}{ \nameref{section:node-level:increasing-workload} }
+ There are too many critical sections, locks or other synchronisation points which only one thread can pass at a time.
+ Threads wait for each other, and the code cannot scale although enough concurrent work exists.
+\end{hypothesis}
+
+\noindent
+Parallelisation schemes which suffer from too much overhead are often victims of too much synchronisation.
+Many threads might run in parallel, but if they permanently hit areas protected by mutexes or semaphores (critical sections in \openmp), they queue up.
+The protected area then behaves like a serial code part, even though the code is parallelised and well-balanced.
+In contrast to a serial fraction in the sense of Amdahl's law, the cost of such a queue \emph{grows} with the thread count:
+The more threads compete for the same lock, the longer each of them waits, and the more time the runtime and the operating system spend on administering the waiting.
+A lock which is hardly noticeable on four threads can dominate the runtime on 64 threads.
+
+
+Waiting for a lock materialises in different ways, depending on how the lock is realised:
+\begin{itemize}
+  \item With \emph{spinning} (busy waiting) the thread stays on its core and burns cycles until the lock is free.
+    The time shows up as spin time in the threading runtime and not in the user code.
+  \item With \emph{blocking} the thread is put to sleep by the operating system.
+    The core idles or runs something else, and the thread's wait time rises.
+    Waking a thread up costs several microseconds, which makes tiny critical sections extremely expensive.
+  \item With \emph{hybrid} schemes (the default of most \openmp{} runtimes and of mutex implementations) the thread spins for a while and then sleeps.
+    Both effects appear.
+  \item If users implement locking themselves by try-locking over and over again until they get a resource, we see either a lot of these ``try to lock'' calls, or a lot of time in some kind of \texttt{yield} until a thread finally is successful.
+\end{itemize}
+
+\noindent
+Not every waiting thread is a victim of lock contention.
+Threads also wait at barriers (e.g.~the implicit barrier at the end of an \openmp{} parallel loop) because other threads have more work.
+This is a balancing issue (Section~\ref{section:node-level:balancing}) and not covered by this hypothesis.
+Only the time spent on \emph{mutual exclusion} (locks, critical sections, heavily contended atomics, ordered sections) counts here.
+
+
+\subsection{Data collection}
+
+We first narrow the analysis down to the phase of interest (Section~\ref{section:tools:localisation}) and to the critical core count identified earlier.
+In this phase, we need the following quantities, summed over all threads, for the thread count $p$ under study and for $p=1$ as a reference:
+
+\begin{itemize}
+  \item the wall time $t_{\text{wall}}$ of the phase,
+  \item the effective time $t_{\text{eff}}$, i.e.~the CPU time spent in the user code,
+  \item the spin time $t_{\text{spin}}$ and the overhead time $t_{\text{overhead}}$ in the threading runtime, as well as
+  \item the time threads wait on locks, $t_{\text{lock}}$, i.e.~the wait time which the tool attributes to a mutual exclusion object.
+\end{itemize}
+
+\noindent
+If our hypothesis holds, we see this (partial) serialisation in several metrics at the same time:
+The effective time is low compared to $p \cdot t_{\text{wall}}$, there is a huge spin and overhead time, and there is massive lock contention on a small number of objects.
+
+
+\begin{instructions}{\vtune}
+In \vtune, too many synchronisation statements materialise in a high spin time as compared to the effective time.
+Use the \emph{Threading} analysis (in the GUI under \emph{Parallelism}) for the runs with $p=1$ and with $p$ threads:
+\begin{verbatim}
+for p in 1 $P; do
+  OMP_NUM_THREADS=$p vtune -collect threading -r th_p$p ./app
+  vtune -report summary -r th_p$p > th_p$p.txt
+done
+\end{verbatim}
+
+\noindent
+The summary lists the \emph{Effective Time}, \emph{Spin Time} and \emph{Overhead Time}, and the \emph{Top Waiting Objects}, i.e.~the objects (mutexes, critical sections, \ldots) on which most wait time accumulates.
+Column names vary between \vtune{} versions.
+Mind that threads which are put to sleep do not show up as spin time, but as wait time.
+
+\begin{center}
+ \includegraphics[width=0.5\textwidth]{node-level/synchronisation-vtune.png}
+\end{center}
+
+\noindent
+Above is an example with eight cores where we effectively use only four of them: the spin time is as high as the effective time.
+We also see that this synchronisation is caused by failed locks, which then make the scheduler yield.
+
+In the \emph{Bottom-up} view, narrow down the relevant program phase and group by \emph{Sync Object} or by \emph{Function / Call Stack}.
+This tells us where the waiting originates.
+With Intel Threading Building Blocks (TBB), the tabs might show a significant amount of \emph{Lock Contention}.
+
+\paragraph*{Looking for \texttt{\_\_kmpc\_set\_lock}.}
+With \openmp, locks and critical sections are not part of the user code, but are implemented by the \openmp{} runtime (\texttt{libiomp5} or \texttt{libomp}).
+Explicit locks (\texttt{omp\_set\_lock}) end up in the runtime function \texttt{\_\_kmpc\_set\_lock} (nested locks in \texttt{\_\_kmpc\_set\_nest\_lock}), and \texttt{critical} sections end up in \texttt{\_\_kmpc\_critical}.
+A thread which does not get the lock waits \emph{inside} these routines and their callees, i.e.~it spins there until the lock is released.
+Excessive synchronisation therefore shows up in the profile as follows:
+
+\begin{itemize}
+  \item In the Bottom-up (or the Hotspots) view, grouped by function, the functions \texttt{\_\_kmpc\_set\_lock} and \texttt{\_\_kmpc\_critical} rank high.
+    The same holds for runtime functions below them, whose names start with \texttt{\_\_kmp\_} (the wait and yield routines).
+    Their module is the \openmp{} runtime, not the application.
+  \item Their time is mainly \emph{Spin Time} (or \emph{Wait Time}), not \emph{Effective Time}.
+  \item The \emph{Caller/Callee} view or the call stack (Bottom-up, grouped by \emph{Function / Call Stack}) reveals the user function which calls the lock, i.e.~which lock we have to fix.
+  \item Their share grows with the thread count.
+    In a run with $p=1$, \texttt{\_\_kmpc\_set\_lock} is cheap or absent; at the critical core count, it takes a significant share of the thread time.
+\end{itemize}
+
+\noindent
+The function names depend on the compiler and the runtime version.
+For code which uses \texttt{pthread\_mutex\_lock} or \texttt{std::mutex} instead, search for \linebreak \texttt{pthread\_mutex\_lock}, \texttt{\_\_lll\_lock\_wait} and \texttt{futex} calls.
+Mind that the mere presence of \texttt{\_\_kmpc\_set\_lock} in the profile is no evidence: every lock call costs a little, even if it is never contended.
+What counts as evidence is its share of the aggregated thread time (the metric $W_{\text{sync}}$ below) and the growth of this share with $p$.
+\end{instructions}
+
+
+\begin{instructions}{sysstat}
+  A \emph{voluntary context switch} happens when a thread gives up its core on its own, as it cannot continue before something else has happened.
+  It results from blocking operations: waiting for a lock which another thread holds (such as a lock within the memory library or, within the kernel, the one protecting the address space during \texttt{mmap}, \texttt{munmap} and page faults), waiting for I/O, or going to sleep.
+  It hence is a good indicator for synchronisation.
+  \footnote{An involuntary context switch is enforced by the operating system, for example because the thread's time slice has expired. This is not typical for HPC systems.}
+
+  \smallskip
+  \noindent
+  The tool \texttt{pidstat} of the sysstat package reports both types for each thread:
+  \begin{verbatim}
+export OMP_NUM_THREADS=8
+pidstat -w -t 1 -e ./app    # start the application
+pidstat -w -t -p <PID> 1    # or attach to a running one
+  \end{verbatim}
+
+  \noindent
+  The column \texttt{cswch/s} holds the voluntary and \texttt{nvcswch/s} the involuntary context switches per second, here sampled every second.
+  A voluntary rate which grows with the thread count indicates that the threads increasingly block each other.
+  It does not tell us what they are waiting for, and waits in which a thread spins do not show up.
+\end{instructions}
+
+
+\begin{flaw}
+  Hybrid locks and the \openmp{} wait policy shift time between spin time and wait time.
+  Always add both up, and keep \texttt{OMP\_WAIT\_POLICY} the same for all runs.
+  A barrier looks like a lock in a profile, unless you check the synchronisation object (barrier vs.~mutex or critical section) in the Bottom-up view.
+\end{flaw}
+
+
+\begin{flaw}
+  A lot of fluctuation in the runtime from run to run can be a sign of too much synchronisation, as the order in which threads get the lock is non-deterministic
+  and might unlock/affect the follow-up execution.
+  Therefore, it is important to measure sufficiently long or to repeat runs otherwise.
+  It is also key to keep track of the variation of measurements.
+\end{flaw}
+
+\subsection{Evaluation}
+
+We define the share of the thread time which is lost on waiting for mutual exclusion,
+
+\[
+  W_{\text{sync}} = \frac{ t_{\text{spin}} + t_{\text{overhead}} + t_{\text{lock}} }{ p \cdot t_{\text{wall}} },
+  \qquad
+  E_{\text{sync}} = 1 - W_{\text{sync}} .
+\]
+
+\noindent
+$E_{\text{sync}}$ is the fraction of the aggregated thread time in which the threads do not hinder each other.
+For $p=1$, nobody competes for a lock, so $E_{\text{sync}} \approx 1$ and the serial run is the baseline.
+As for the other hypotheses, we apply our 80:20 rule:
+
+
+\begin{enumerate}
+  \item[\trafficlight{green}] $E_{\text{sync}} \geq 0.8$ (i.e.~$W_{\text{sync}} \leq 0.2$) suggests that the hypothesis is wrong:
+    At least 80\% of the thread time is spent in the user code, and synchronisation does not explain the poor scaling.
+  \item[\trafficlight{yellow}] For $0.6 \leq E_{\text{sync}} < 0.8$, synchronisation costs a relevant share of the runtime.
+    It is a likely contributor and needs attention, though it probably is not the only issue.
+  \item[\trafficlight{red}] A value of $E_{\text{sync}} < 0.6$ flags a severe synchronisation flaw:
+    More than 40\% of the thread time is lost on waiting.
+\end{enumerate}
+
+
+\noindent
+If $E_{\text{sync}}$ is yellow or red, evaluate it for several thread counts.
+A $W_{\text{sync}}$ which rises with $p$ confirms contention: the lock becomes the bottleneck as more threads queue up.
+A $W_{\text{sync}}$ which is high already for few threads hints at a lock which is held for a long time (a long critical section), a $W_{\text{sync}}$ which only explodes for many threads at a lock which is entered very often.
+Finally, look at the distribution:
+If a single object accounts for the lion's share of the waiting time, it is a good target.
+If the waiting is spread over many objects, the synchronisation scheme is the problem.
+
+\begin{assessmentcrime}
+  Reading the spin time of a whole run, or on all cores, and concluding that the code suffers from lock contention.
+  Barriers at the end of parallel regions and idle cores of a poorly balanced code produce the same symptoms.
+  Restrict the analysis to the phase and routines of interest, and check which object the threads wait on.
+\end{assessmentcrime}
+
+
+\subsection{Recommendations}
+
+Too much synchronisation requires an in-depth analysis of where it comes from.
+If you can remove it, this is the gold solution.
+Otherwise, a few standard techniques speed up the code:
+
+\begin{itemize}
+  \item Work with thread-local variables and reduce them at the end of a thread's, task's or section's lifetime.
+    If you accumulate the $L_2$ residual of a vector, for example, it is convenient to have one global variable which everybody updates.
+    It is way faster if each task computes its own residual over a subchunk (several mesh cells or matrix blocks) first, and the local contributions are reduced into the global value once.
+    In \openmp, the \texttt{reduction} clause does exactly this:
+    \begin{verbatim}
+#pragma omp parallel for reduction(+:residual)
+for (int i=0; i<N; i++) residual += r[i]*r[i];
+    \end{verbatim}
+  \item If individual variables are to be kept in sync, switch them to atomics.
+    Even if a sequence of variables is to be synchronised, a sequence of atomics is usually faster than protecting the whole block.
+  \item Shrink critical sections to the code which truly needs protection, and move expensive work (allocations, I/O, function calls) out of them.
+    Replace one global lock by several locks on disjoint data (lock striping, one lock per mesh block).
+  \item Avoid allocations and output from within parallel regions.
+    The memory allocator and the I/O library take locks internally, which are invisible in the source code.
+    Pre-allocate per-thread buffers, or use a scalable allocator.
+  \item Prefer read-write locks if the protected data are mostly read.
+  \item Check for false sharing if atomics or per-thread counters remain slow: if variables of different threads share a cache line, the cache line bounces between the cores, which looks similar to lock contention but is a memory effect (Section~\ref{section:node-level:cache-thrashing}).
+\end{itemize}
+
+
+\paragraph*{How it works}
+
+\begin{itemize}[noitemsep]
+  \item[$\boxplus$] Restrict the measurement to the critical phase and thread count, add up spin, overhead and lock wait time over all threads, and relate them to $p \cdot t_{\text{wall}}$.
+  \item[$\boxplus$] Compare the metric for several thread counts: contention grows with $p$.
+  \item[$\boxplus$] Identify the synchronisation objects which cause most of the waiting.
+\end{itemize}
+
+
+\paragraph*{How it does not work}
+
+\begin{itemize}[noitemsep]
+  \item[$\boxminus$] Take the idle time of a whole run as lock contention: barriers and imbalance create idle time, too.
+  \item[$\boxminus$] Use a single thread count.
+  \item[$\boxminus$] Compare numbers across wait policies, or look at spin time alone.
+\end{itemize}

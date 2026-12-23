@@ -18,6 +18,19 @@
 \newcommand{\vtune}         {VTune}
 \newcommand{\valgrind}      {Valgrind}
 
+
+% Traffic light cartoon for the rubrics: \trafficlight{green}, {yellow} or {red}.
+% The lamp of the verdict is lit, the other two are dark.
+\newcommand{\trafficlight}[1]{%
+  \begin{tikzpicture}[baseline=-0.5ex,scale=0.55]
+    \fill[black!85, rounded corners=1.2pt] (-0.17,-0.64) rectangle (0.17,0.64);
+    \foreach \y/\c in {0.4/red, 0/yellow, -0.4/green}{%
+      \ifdefstring{\c}{#1}{\fill[\c!85!black] (0,\y) circle (0.12);}%
+                          {\fill[black!55] (0,\y) circle (0.12);}%
+    }
+  \end{tikzpicture}%
+}
+
 \newenvironment{instructions}[1]
   {\begin{mdframed}[backgroundcolor=gray!10] 
     \begin{mdframed}[backgroundcolor=blue!20] 
@@ -72,6 +85,9 @@
     \end{mdframed} 
   }
 
+%
+% Only used in the submissions checklist, i.e. might be obsolete now
+%
 \newenvironment{checklisttitled}[1]
   {\begin{mdframed}[backgroundcolor=gray!10] 
     \begin{mdframed}[backgroundcolor=green!20] 
@@ -87,6 +103,25 @@
   }
 
 
+%
+% Always needs two arguments: first is a name and the second one is the pre-checks
+%
+\newenvironment{hypothesis}[2]
+  {\begin{mdframed}[backgroundcolor=gray!10] 
+    \begin{mdframed}[backgroundcolor=green!20] 
+      \begin{flushright}
+        {\bf {Hypothesis: #1}}\\
+        {\em Pre-checks: #2}
+      \end{flushright}
+    \end{mdframed}
+  }
+  { 
+    \end{mdframed} 
+  }
+
+
+
+
 \newenvironment{wip}
   {
   \begin{mdframed}[backgroundcolor=red!20] 
@@ -98,7 +133,6 @@
 
 
 \newtheorem{doctrine}{Doctrine}
-\newtheorem{hypothesis}{Hypothesis}
 \newtheorem{flaw}{Flaw}
 \newtheorem{assessmentcrime}{Assessment crime}
 \newtheorem{performancemetric}{Performance metric (rule of thumb)}

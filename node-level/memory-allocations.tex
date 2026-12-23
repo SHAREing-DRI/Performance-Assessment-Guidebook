@@ -1,0 +1,156 @@
+\section{Concurrent memory allocations and frees}
+\label{section:node-level:concurrent-memory-allocation}
+
+\begin{hypothesis}{Unfortunate constellation of concurrent memory allocations and frees}{ \nameref{section:node-level:cache-thrashing} and \nameref{section:node-level:synchronisation} }
+ Multiple threads allocate memory at the same time, which synchronises their operations and leads to cache issues.
+\end{hypothesis}
+
+\noindent
+If many threads allocate and free memory concurrently, programs end up with a combination of unfortunate flaws:
+The allocations and frees themselves have to synchronise if they trigger system calls.
+After a thread has got its memory, it accesses it and hence issues a compulsory cache miss. 
+On modern systems, this typically materialises in a \emph{soft page fault} which sometimes also is called minor fault.
+This one happens when a memory is accesses for the very first time.
+
+
+At the same time, it can happen that threads A frees a chunk, and the memory library (for example glibc) immediately hands it over to a thread B allocating memory.
+This is now again leads to a cache miss, as the memory is tied to ``wrong'' core's cache (Figure~\ref{figure:node-level:shared-caches}).
+This is also called migratory sharing or loss of cache affinity.
+
+
+The memory allocation and freeing per se is correct, but the interplay of the individual cores handling the memory in a dynamic way is problematic.
+
+
+
+
+\subsection{Data collection}
+
+The hypothesis is not that easy to validate, as the flaw manifests in a combination of various things.
+In many cases, the effect can be explained through a combination of data points gathered for previous hypotheses.
+
+
+\begin{instructions}{ System counters }
+  There are five system calls that are worth tracking:
+  \begin{itemize}
+    \item \texttt{mmap} maps a new region of memory into the address space. The memory library uses it for large allocations (with glibc, from 128~KByte on by default, a threshold which it adapts at runtime) and to set up additional arenas, i.e.~memory pools from which threads are served.
+    \item \texttt{munmap} removes such a region again, typically when a large block is freed. The next allocation then has to map it anew and suffers from page faults once more.
+    \item \texttt{brk} moves the end of the heap, i.e.~grows or shrinks the pool from which the main thread's small allocations are served.
+    \item \texttt{mprotect} changes the access rights of pages. glibc uses it to make more of an arena usable as this arena grows.
+    \item \texttt{futex} puts a thread to sleep or wakes it up. Locks in the memory library only call it if they are contended; the \openmp{} runtime uses it, too.
+  \end{itemize}
+
+  \noindent
+  The first four change the address space, and the kernel lets only one thread of a process do this at a time.
+  We can count all five with \texttt{strace}:
+  \begin{verbatim}
+for p in 1 2 4 8 16 32; do
+  OMP_NUM_THREADS=$p strace -f --seccomp-bpf -c \
+    -e trace=mmap,munmap,brk,mprotect,futex \
+    -o sys_p$p.txt ./app
+done
+  \end{verbatim}
+
+  \noindent
+  The column \texttt{calls} holds the counts over all threads.
+  If they all explode as we increase the thread count, then the indicators are pretty solid.
+  Calls which the memory library serves from its own pools do not show up, and \texttt{strace} slows down every call it traces, so do not take runtimes from these runs.
+\end{instructions}
+
+
+\nonindent
+Once the hypothesis hardens, it makes sense to play around with the system stettings (as long as you rely on the default system library glibc):
+
+\begin{instructions}{ System counters }
+ When we set (note the trailing underscores)
+ \begin{verbatim}
+export MALLOC_TRIM_THRESHOLD_=4294967296   # 4 GiB
+export MALLOC_TOP_PAD_=268435456           # 256 MiB
+\end{verbatim}
+
+ \noindent
+ we alter the system behaviour:
+ \texttt{MALLOC\_TRIM\_THRESHOLD\_} controls how much free memory can build up at the top of the heap before glib's \texttt{free()} implementation gives it back to the kernel. 
+ If we set it very high (the default typically starts at 128 KB), it almost never does.
+ The flag \texttt{MALLOC\_TOP\_PAD\_} controls how much extra to request each time the heap grows. 
+ If we set it to 256 MiB (or even higher), it in big steps and therefore rarely.
+ 
+ Both settings increase the memory footprint of your application but lead to fewer memory re-allocations.
+ They can likely not eliminate penalties arising from concurrent memory requests, but they at least mitigate other effects.
+ So they are rather an indicator that we suffer from concurrent memory allocations than a fix.
+\end{instructions}
+
+
+\subsection{Evaluation}
+
+For a fixed problem size, the program requests the same memory no matter how many threads we use.
+The number of system calls should therefore not grow substantially with $p$.
+Let $N_{\text{mem}}(p)$ be the total number of \texttt{mmap}, \texttt{munmap}, \texttt{brk} and \texttt{mprotect} calls on $p$ threads, and $N_{\text{futex}}(p)$ the number of \texttt{futex} calls.
+A serial run has next to no reason to call \texttt{futex}, so we take two threads as the baseline and define
+
+\[
+  E_{\text{alloc}} = \max \left(
+    \frac{ N_{\text{mem}}(2) }{ N_{\text{mem}}(p) },
+    \frac{ N_{\text{futex}}(2) }{ N_{\text{futex}}(p) }
+  \right),
+\]
+
+\noindent
+where $p$ is the critical thread count.
+The maximum ensures that we only raise the alarm if both types of calls grow.
+We apply our 80:20 rule:
+
+
+\begin{enumerate}
+  \item[\trafficlight{green}] $E_{\text{alloc}} \geq 0.8$ suggests that the hypothesis is wrong.
+  \item[\trafficlight{yellow}] For $0.6 \leq E_{\text{alloc}} < 0.8$, concurrent allocations and frees are a likely contributor.
+  \item[\trafficlight{red}] A value of $E_{\text{alloc}} < 0.6$ indicates that the threads severely hinder each other through their allocations and frees.
+\end{enumerate}
+
+
+\begin{flaw}
+  Starting threads costs system calls itself, for their stacks and arenas, and this number grows with $p$.
+  Measure a very short run (for example, a single time step) per thread count, too, and subtract its counts.
+  If only a handful of calls remain, their ratio means nothing.
+\end{flaw}
+
+
+\begin{flaw}
+ Track the different metrics right from the start and draw a conclusion.
+\end{flaw}
+	
+
+\subsection{Recommendations}
+
+The obvious fix to this flaw is the elimination of the memory allocations. 
+Data held on call stacks for example does not require any dynamic memory management.
+
+
+An alternative to the elimination is the use of a better memory allocator. 
+By default, most systems use glibc, which is known to have issues with concurrent request on architectures with many cores. 
+If your system provides alternative libraries, it makes sense to preload them and give a try.
+\texttt{jemalloc} and \texttt{tcmalloc} are examples of libraries which tend to better under multicore stress.
+
+
+
+Finally, there's the option of std::pmr if you use C++. 
+It is also known as \texttt{pmr-sync}.
+The two allocators \texttt{std::pmr::synchronized\_pool\_resource} and \texttt{std::pmr::unsynchronized\_pool\_resource} work global or thread-local, respectively,
+and can exactly offer proper data recycling without the system overhead.
+
+
+
+
+
+\paragraph*{How it works}
+
+\begin{itemize}[noitemsep]
+  \item[$\boxplus$] Compare the total number of misses per routine across thread counts for a fixed problem size.
+\end{itemize}
+
+
+\paragraph*{How it does not work}
+
+\begin{itemize}[noitemsep]
+  \item[$\boxminus$] Draw conclusions from a miss rate, or from a single thread count.
+  \item[$\boxminus$] Rely on a cache simulator such as \valgrind's cachegrind, which runs the threads one at a time and hence does not reproduce how they compete for a shared cache.
+\end{itemize}
